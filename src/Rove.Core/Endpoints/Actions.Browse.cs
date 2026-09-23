@@ -46,12 +46,12 @@ public partial class Actions
         }
         catch (FileNotFoundException)
         {
-            return CommandResult<FolderItem[]>.Fail("not_found", $"There is no zip at {location.Archive}.");
+            return CommandResult<FolderItem[]>.Fail("not_found", $"There is no archive at {location.Archive}.");
         }
         catch (InvalidDataException)
         {
             return CommandResult<FolderItem[]>.Fail(
-                "bad_archive", $"{location.Name} is damaged, or is not really a zip file.");
+                "bad_archive", $"{location.Name} is damaged, or is not really an archive.");
         }
         catch (UnauthorizedAccessException)
         {
@@ -114,7 +114,7 @@ public partial class Actions
         }
         catch (InvalidDataException)
         {
-            return CommandResult<FolderItem?>.Fail("bad_archive", $"There is a damaged zip on the way to {path}.");
+            return CommandResult<FolderItem?>.Fail("bad_archive", $"There is a damaged archive on the way to {path}.");
         }
         catch (UnauthorizedAccessException)
         {

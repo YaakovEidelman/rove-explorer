@@ -150,4 +150,52 @@ public class ArchiveBrowseTests
 
         Assert.Equal("a.txt", Assert.Single(Read(Path.Combine(deep, "pack.zip"))).Name);
     }
+
+    [Fact]
+    public void ATarGzListsLikeAFolder()
+    {
+        using TempDir tmp = new();
+        TarBuilder.Make(tmp.Sub("pack.tar.gz"), gzip: true, ("a.txt", "one"), ("sub/b.txt", "two"));
+
+        FolderItem[] items = Read(tmp.Sub("pack.tar.gz"));
+
+        Assert.Equal(["a.txt", "sub"], items.Select(i => i.Name).OrderBy(n => n));
+        Assert.True(items.Single(i => i.Name == "sub").IsDirectory);
+    }
+
+    [Fact]
+    public void ATarGzFolderInsideListsItsOwnThings()
+    {
+        using TempDir tmp = new();
+        TarBuilder.Make(tmp.Sub("pack.tar.gz"), gzip: true,
+            ("a.txt", "one"), ("sub/b.txt", "two"), ("sub/deep/c.txt", "three"));
+
+        FolderItem[] items = Read(tmp.Sub("pack.tar.gz", "sub"));
+
+        Assert.Equal(["b.txt", "deep"], items.Select(i => i.Name).OrderBy(n => n));
+    }
+
+    [Fact]
+    public void APlainTarListsLikeAFolder()
+    {
+        using TempDir tmp = new();
+        TarBuilder.Make(tmp.Sub("pack.tar"), gzip: false, ("notes.txt", "hello"));
+
+        FolderItem item = Assert.Single(Read(tmp.Sub("pack.tar")));
+
+        Assert.Equal("notes.txt", item.Name);
+        Assert.Equal(5, item.Size);
+    }
+
+    [Fact]
+    public void ADamagedTarGzSaysSoInsteadOfThrowing()
+    {
+        using TempDir tmp = new();
+        tmp.File("pack.tar.gz", "this is not a tar.gz at all");
+
+        CommandResult<FolderItem[]> result = _actions.ReadDirectory(new(tmp.Sub("pack.tar.gz")));
+
+        Assert.False(result.IsOk);
+        Assert.Equal("bad_archive", result.Reason);
+    }
 }

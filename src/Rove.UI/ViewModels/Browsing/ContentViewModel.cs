@@ -113,7 +113,7 @@ public partial class ContentViewModel : ViewModelBase
     {
         if (!InArchive)
             return false;
-        InfoRaised?.Invoke($"{verb} does not work inside a zip — extract it first.");
+        InfoRaised?.Invoke($"{verb} does not work inside an archive — extract it first.");
         return true;
     }
 
@@ -215,6 +215,8 @@ public partial class ContentViewModel : ViewModelBase
         _registry.Register(CommandDef.ExtractArchives, ExtractItems,
             canRun: () => !InArchive && !InTrash && !IsAdminView && HasArchiveTarget());
         _registry.Register(CommandDef.CompressItems, CompressItems, canRun: () => !InArchive && !InTrash && !IsAdminView);
+        _registry.Register(CommandDef.CompressItemsTarGz, CompressItemsTarGz,
+            canRun: () => !InArchive && !InTrash && !IsAdminView);
         _registry.Register(CommandDef.ToggleBookmark, ToggleBookmark);
 
         for (int slot = 0; slot < BookmarkStore.ShortcutCount; slot++)

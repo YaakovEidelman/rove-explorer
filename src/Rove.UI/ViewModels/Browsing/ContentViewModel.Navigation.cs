@@ -134,7 +134,7 @@ public partial class ContentViewModel
     {
         if (await CopyOutAsync(item) is not { } copy)
             return;
-        InfoRaised?.Invoke($"Opened a copy of {item.Name} — edits to it are not saved back into the zip.");
+        InfoRaised?.Invoke($"Opened a copy of {item.Name} — edits to it are not saved back into the archive.");
         await LaunchAsync(FolderItem.FromPath(copy));
     }
 
@@ -169,7 +169,7 @@ public partial class ContentViewModel
             CommandResult<string?> result = await _core.Actions.CopyOutOfArchiveAsync(new(item.FullPath));
             if (result is { IsOk: true, Data: { Length: > 0 } path })
                 return path;
-            ErrorRaised?.Invoke(result.Message ?? $"Could not read {item.Name} out of the zip.");
+            ErrorRaised?.Invoke(result.Message ?? $"Could not read {item.Name} out of the archive.");
             return null;
         }
         finally

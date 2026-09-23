@@ -1,3 +1,4 @@
+using System.Formats.Tar;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -9,25 +10,25 @@ public static class ArchiveBrowser
 {
     private const string TempFolderName = "rove-archives";
 
+    private readonly record struct Entry(string Name, bool IsDirectory, long Length, DateTime Modified);
+
     public static FolderItem[] Children(ArchivePath location)
     {
-        using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(location.Archive));
         string prefix = location.IsRoot ? string.Empty : location.Entry + '/';
         DateTime fallback = ArchiveWriteTime(location.Archive);
 
         Dictionary<string, FolderItem> children = new(PathCompare.Comparer);
-        foreach (ZipArchiveEntry entry in zip.Entries)
+        foreach (Entry entry in ReadEntries(location.Archive))
         {
-            string name = entry.FullName.Replace('\\', '/');
-            if (!ArchivePath.IsSafeEntryName(name) || !name.StartsWith(prefix, PathCompare.Comparison))
+            if (!ArchivePath.IsSafeEntryName(entry.Name) || !entry.Name.StartsWith(prefix, PathCompare.Comparison))
                 continue;
 
-            string rest = name[prefix.Length..];
+            string rest = entry.Name[prefix.Length..];
             int slash = rest.IndexOf('/');
             if (slash < 0)
             {
                 if (rest.Length > 0)
-                    children.TryAdd(rest, FileEntry(location.Archive, entry, name));
+                    children.TryAdd(rest, FileEntry(location.Archive, entry));
                 continue;
             }
 
@@ -35,7 +36,7 @@ public static class ArchiveBrowser
             if (folder.Length == 0)
                 continue;
 
-            FolderItem item = Folder(location.Down(folder), rest.Length == slash + 1 ? entry.LastWriteTime.LocalDateTime : fallback);
+            FolderItem item = Folder(location.Down(folder), rest.Length == slash + 1 ? entry.Modified : fallback);
             if (rest.Length == slash + 1)
                 children[folder] = item;
             else
@@ -49,17 +50,15 @@ public static class ArchiveBrowser
         if (location.IsRoot)
             return Folder(location, ArchiveWriteTime(location.Archive));
 
-        using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(location.Archive));
         string prefix = location.Entry + '/';
-        foreach (ZipArchiveEntry entry in zip.Entries)
+        foreach (Entry entry in ReadEntries(location.Archive))
         {
-            string name = entry.FullName.Replace('\\', '/');
-            if (!ArchivePath.IsSafeEntryName(name))
+            if (!ArchivePath.IsSafeEntryName(entry.Name))
                 continue;
-            if (name.StartsWith(prefix, PathCompare.Comparison))
+            if (entry.Name.StartsWith(prefix, PathCompare.Comparison))
                 return Folder(location, ArchiveWriteTime(location.Archive));
-            if (PathCompare.Comparer.Equals(name, location.Entry))
-                return FileEntry(location.Archive, entry, name);
+            if (PathCompare.Comparer.Equals(entry.Name, location.Entry))
+                return FileEntry(location.Archive, entry);
         }
         return null;
     }
@@ -70,27 +69,16 @@ public static class ArchiveBrowser
     private static FolderItem Folder(ArchivePath location, DateTime modified) =>
         new(location.Name, location.FullPath, FileAttributes.Directory, modified, true, null, string.Empty);
 
-    private static FolderItem FileEntry(string archive, ZipArchiveEntry entry, string entryName)
+    private static FolderItem FileEntry(string archive, Entry entry)
     {
-        ArchivePath at = new(archive, ArchivePath.Trim(entryName));
-        return new(
-            at.Name,
-            at.FullPath,
-            FileAttributes.Normal,
-            entry.LastWriteTime.LocalDateTime,
-            false,
-            entry.Length,
-            Path.GetExtension(at.Name));
+        ArchivePath at = new(archive, ArchivePath.Trim(entry.Name));
+        return new(at.Name, at.FullPath, FileAttributes.Normal, entry.Modified, false, entry.Length, Path.GetExtension(at.Name));
     }
 
     public static string CopyOut(ArchivePath location)
     {
         if (location.IsRoot)
             return LongPath.Display(location.Archive);
-
-        using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(location.Archive));
-        ZipArchiveEntry entry = Find(zip, location.Entry)
-            ?? throw new FileNotFoundException($"{location.Name} is not in this zip.", location.FullPath);
 
         string folder = Path.Combine(Path.GetTempPath(), TempFolderName, Fingerprint(location.Archive));
         string target = ArchiveService.EntryPathInside(folder, location.Entry)
@@ -100,11 +88,40 @@ public static class ArchiveBrowser
             Directory.CreateDirectory(LongPath.ForIo(parent));
 
         if (IsStale(target, location.Archive))
-            entry.ExtractToFile(LongPath.ForIo(target), overwrite: true);
+            ExtractSingleEntry(location, target);
         return target;
     }
 
-    private static ZipArchiveEntry? Find(ZipArchive zip, string entryName)
+    private static void ExtractSingleEntry(ArchivePath location, string target)
+    {
+        if (ArchiveService.KindOf(location.Archive) == ArchiveService.Kind.Zip)
+        {
+            using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(location.Archive));
+            ZipArchiveEntry entry = FindZipEntry(zip, location.Entry)
+                ?? throw new FileNotFoundException($"{location.Name} is not in this archive.", location.FullPath);
+            entry.ExtractToFile(LongPath.ForIo(target), overwrite: true);
+            return;
+        }
+
+        bool gzip = ArchiveService.KindOf(location.Archive) == ArchiveService.Kind.TarGz;
+        using FileStream file = new(LongPath.ForIo(location.Archive), FileMode.Open, FileAccess.Read, FileShare.Read);
+        using Stream content = gzip ? new GZipStream(file, CompressionMode.Decompress) : file;
+        using TarReader reader = new(content);
+
+        TarEntry? entry2;
+        while ((entry2 = reader.GetNextEntry()) is not null)
+        {
+            if (entry2.EntryType is TarEntryType.RegularFile or TarEntryType.V7RegularFile
+                && PathCompare.Comparer.Equals(NormalizeName(entry2), location.Entry))
+            {
+                entry2.ExtractToFile(LongPath.ForIo(target), overwrite: true);
+                return;
+            }
+        }
+        throw new FileNotFoundException($"{location.Name} is not in this archive.", location.FullPath);
+    }
+
+    private static ZipArchiveEntry? FindZipEntry(ZipArchive zip, string entryName)
     {
         foreach (ZipArchiveEntry entry in zip.Entries)
         {
@@ -112,6 +129,50 @@ public static class ArchiveBrowser
                 return entry;
         }
         return null;
+    }
+
+    private static IEnumerable<Entry> ReadEntries(string archivePath) =>
+        ArchiveService.KindOf(archivePath) switch
+        {
+            ArchiveService.Kind.Zip => ReadZipEntries(archivePath),
+            ArchiveService.Kind.Tar => ReadTarEntries(archivePath, gzip: false),
+            _ => ReadTarEntries(archivePath, gzip: true),
+        };
+
+    private static IEnumerable<Entry> ReadZipEntries(string archivePath)
+    {
+        using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(archivePath));
+        foreach (ZipArchiveEntry entry in zip.Entries)
+        {
+            string name = entry.FullName.Replace('\\', '/');
+            bool isDirectory = entry.Name.Length == 0 || name.EndsWith('/');
+            yield return new Entry(name, isDirectory, isDirectory ? 0 : entry.Length, entry.LastWriteTime.LocalDateTime);
+        }
+    }
+
+    private static IEnumerable<Entry> ReadTarEntries(string archivePath, bool gzip)
+    {
+        using FileStream file = new(LongPath.ForIo(archivePath), FileMode.Open, FileAccess.Read, FileShare.Read);
+        using Stream content = gzip ? new GZipStream(file, CompressionMode.Decompress) : file;
+        using TarReader reader = new(content);
+
+        TarEntry? entry;
+        while ((entry = reader.GetNextEntry()) is not null)
+        {
+            if (entry.EntryType is not (TarEntryType.Directory or TarEntryType.RegularFile or TarEntryType.V7RegularFile))
+                continue;
+
+            bool isDirectory = entry.EntryType == TarEntryType.Directory;
+            yield return new Entry(NormalizeName(entry), isDirectory, isDirectory ? 0 : entry.Length, entry.ModificationTime.LocalDateTime);
+        }
+    }
+
+    private static string NormalizeName(TarEntry entry)
+    {
+        string name = entry.Name.Replace('\\', '/');
+        if (entry.EntryType == TarEntryType.Directory && !name.EndsWith('/'))
+            name += "/";
+        return name;
     }
 
     private static bool IsStale(string copy, string archive)

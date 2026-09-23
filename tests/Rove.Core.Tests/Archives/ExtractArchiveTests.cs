@@ -128,10 +128,51 @@ public class ExtractArchiveTests
     }
 
     [Fact]
-    public void OnlyZipFilesAreOfferedAsArchives()
+    public void ZipTarAndTarGzAreOfferedAsArchives()
     {
         Assert.True(ArchiveService.IsArchive("holiday.ZIP"));
-        Assert.False(ArchiveService.IsArchive("holiday.tar.gz"));
+        Assert.True(ArchiveService.IsArchive("holiday.tar.gz"));
+        Assert.True(ArchiveService.IsArchive("holiday.TAR"));
+        Assert.True(ArchiveService.IsArchive("holiday.tgz"));
+        Assert.False(ArchiveService.IsArchive("holiday.targz"));
         Assert.False(ArchiveService.IsArchive("holiday"));
+    }
+
+    [Fact]
+    public void ATarGzUnpacksIntoAFolderNamedAfterTheArchive()
+    {
+        using TempDir tmp = new();
+        TarBuilder.Make(tmp.Sub("pack.tar.gz"), gzip: true, ("a.txt", "one"), ("sub/b.txt", "two"));
+
+        CommandResult<OpResult[]> result = _actions.ExtractArchives(new([tmp.Sub("pack.tar.gz")], tmp.Path));
+
+        Assert.True(result.IsOk, result.Message);
+        Assert.Equal("one", File.ReadAllText(tmp.Sub("pack", "a.txt")));
+        Assert.Equal("two", File.ReadAllText(tmp.Sub("pack", "sub", "b.txt")));
+    }
+
+    [Fact]
+    public void APlainTarUnpacksIntoAFolderNamedAfterTheArchive()
+    {
+        using TempDir tmp = new();
+        TarBuilder.Make(tmp.Sub("pack.tar"), gzip: false, ("a.txt", "one"));
+
+        CommandResult<OpResult[]> result = _actions.ExtractArchives(new([tmp.Sub("pack.tar")], tmp.Path));
+
+        Assert.True(result.IsOk, result.Message);
+        Assert.Equal("one", File.ReadAllText(tmp.Sub("pack", "a.txt")));
+    }
+
+    [Fact]
+    public void ADamagedTarGzLeavesNothingBehind()
+    {
+        using TempDir tmp = new();
+        tmp.File("pack.tar.gz", "this is not really a tar.gz");
+
+        CommandResult<OpResult[]> result = _actions.ExtractArchives(new([tmp.Sub("pack.tar.gz")], tmp.Path));
+
+        Assert.False(result.IsOk);
+        Assert.Equal("bad_archive", result.Reason);
+        Assert.False(Directory.Exists(tmp.Sub("pack")));
     }
 }

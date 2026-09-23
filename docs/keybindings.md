@@ -210,7 +210,7 @@ words can be typed in any order, so "new tab" and "tab new" both find
 "New Tab". Matched letters in the title are highlighted.
 
 A command that can't do anything right now — "Put Back" outside the trash,
-"Extract Zip Here" without an archive selected — is left out of the list
+"Extract Archive Here" without an archive selected — is left out of the list
 rather than shown disabled.
 
 ### Settings
@@ -256,8 +256,9 @@ at the top of this file) as you edit them.
 | `content.cut`               | Cut items                    |
 | `content.paste`             | Paste items                  |
 | `content.copy_path`         | Copy full path               |
-| `content.extract`           | Extract a zip here           |
+| `content.extract`           | Extract an archive here (zip, tar, tar.gz) |
 | `content.compress`          | Compress to a zip            |
+| `content.compress_tar_gz`   | Compress to a tar.gz         |
 | `content.delete`            | Delete (Recycle Bin / Trash) |
 | `content.delete_permanent`  | Delete permanently           |
 | `content.restore_trashed`   | Put back, out of the trash   |
@@ -292,7 +293,7 @@ while it is still empty; once you have put something in it, it is yours.
 `nav.trash` walks into the trash on Linux. The path bar shows it as "Trash"
 rather than the real folder it lives at, and most verbs that write — rename,
 cut, paste, new file/folder, compress, extract, and plain delete — are
-refused there, same idea as inside a zip. Looking around, marking, and
+refused there, same idea as inside an archive. Looking around, marking, and
 copying still work, and so does putting things back or deleting them for
 good, since that is what the trash is for. `content.restore_trashed` puts
 the highlighted or marked items back where they were deleted from, reading

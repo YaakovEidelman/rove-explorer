@@ -23,7 +23,7 @@ public partial class ContentViewModel
 
         if (paths.Length == 0)
         {
-            InfoRaised?.Invoke("Nothing to extract — highlight or mark a .zip file.");
+            InfoRaised?.Invoke("Nothing to extract — highlight or mark an archive.");
             return;
         }
 
@@ -60,10 +60,16 @@ public partial class ContentViewModel
     private void CompressItems()
     {
         if (!RefusedInArchive("Compress") && !RefusedInTrash("Compress") && !RefusedInAdminView("Compress"))
-            _ = CompressItemsAsync();
+            _ = CompressItemsAsync(ArchiveFormat.Zip);
     }
 
-    private async Task CompressItemsAsync()
+    private void CompressItemsTarGz()
+    {
+        if (!RefusedInArchive("Compress") && !RefusedInTrash("Compress") && !RefusedInAdminView("Compress"))
+            _ = CompressItemsAsync(ArchiveFormat.TarGz);
+    }
+
+    private async Task CompressItemsAsync(ArchiveFormat format)
     {
         string[] paths = [.. Targets().Select(t => t.Item.FullPath)];
         if (paths.Length == 0)
@@ -78,7 +84,7 @@ public partial class ContentViewModel
         CommandResult<OpResult[]>? outcome = await _operation.RunAsync(
             $"Compressing {Describe(paths.Length)}",
             indeterminate: false,
-            (progress, ct) => _core.Actions.CompressItemsAsync(new(paths, target), progress, ct));
+            (progress, ct) => _core.Actions.CompressItemsAsync(new(paths, target, format), progress, ct));
 
         if (outcome is not { } result)
             return;
@@ -90,7 +96,7 @@ public partial class ContentViewModel
         }
 
         OpResult made = (result.Data ?? [])[0];
-        _undo.Push(new(UndoAction.RemoveCopies, $"zip {Path.GetFileName(made.Path)}",
+        _undo.Push(new(UndoAction.RemoveCopies, $"archive {Path.GetFileName(made.Path)}",
             [new PathPair(string.Empty, made.Path)]));
 
         if (StillIn(target) && made.Item is { } item)

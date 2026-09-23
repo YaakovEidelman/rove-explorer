@@ -26,6 +26,18 @@ public class CompressKeyTests : HeadlessTest
     });
 
     [Fact]
+    public Task ShiftZMakesATarGzInstead() => OnUiThread(() =>
+    {
+        using WindowHarness harness = WindowHarness.Open(Fill);
+        harness.Highlight("notes.txt");
+
+        harness.Press(Key.Z, RawInputModifiers.Shift);
+
+        Assert.True(File.Exists(Path.Combine(harness.Root, "notes.tar.gz")), harness.Model.StatusLine);
+        Assert.Contains("notes.tar.gz", harness.Names());
+    });
+
+    [Fact]
     public Task ZipsEverythingMarkedIntoOneArchive() => OnUiThread(() =>
     {
         using WindowHarness harness = WindowHarness.Open(Fill);

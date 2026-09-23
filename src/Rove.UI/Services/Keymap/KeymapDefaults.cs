@@ -51,6 +51,7 @@ public static class KeymapDefaults
                 new(K(Key.C), CommandDef.CopyPath.Id),
                 new(K(Key.E), CommandDef.ExtractArchives.Id),
                 new(K(Key.Z), CommandDef.CompressItems.Id),
+                new(K(Key.Z, KeyModifiers.Shift), CommandDef.CompressItemsTarGz.Id),
                 new(K(Key.U), CommandDef.UndoLastAction.Id),
                 new(K(Key.F), CommandDef.ToggleCreateFile.Id),
                 new(K(Key.F, KeyModifiers.Shift), CommandDef.ToggleCreateFolder.Id),

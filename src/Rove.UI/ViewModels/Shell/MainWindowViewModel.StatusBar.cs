@@ -16,7 +16,7 @@ public partial class MainWindowViewModel
             if (ContentPage.DirectoryListing.ShowHidden)
                 summary += " · hidden shown";
             if (ContentPage.InArchive)
-                summary += " · in a zip";
+                summary += " · in an archive";
             return summary;
         }
     }

@@ -8,7 +8,7 @@ public partial class Actions
     public CommandResult<string?> CopyOutOfArchive(CopyOutOfArchiveArgs args)
     {
         if (!ArchivePath.TryParse(args.Path, out ArchivePath inside) || inside.IsRoot)
-            return CommandResult<string?>.Fail("not_in_archive", $"{args.Path} is not inside a zip.");
+            return CommandResult<string?>.Fail("not_in_archive", $"{args.Path} is not inside an archive.");
 
         try
         {
@@ -16,12 +16,12 @@ public partial class Actions
         }
         catch (FileNotFoundException)
         {
-            return CommandResult<string?>.Fail("not_found", $"{inside.Name} is not in that zip any more.");
+            return CommandResult<string?>.Fail("not_found", $"{inside.Name} is not in that archive any more.");
         }
         catch (InvalidDataException)
         {
             return CommandResult<string?>.Fail(
-                "bad_archive", $"{Path.GetFileName(inside.Archive)} is damaged, or is not really a zip file.");
+                "bad_archive", $"{Path.GetFileName(inside.Archive)} is damaged, or is not really an archive.");
         }
         catch (UnauthorizedAccessException)
         {
@@ -45,7 +45,7 @@ public partial class Actions
         if (ArchivePath.IsInside(args.Path))
         {
             return CommandResult<string?>.Fail(
-                "in_archive", "A file inside a zip has to be taken out of it before anything can open it.");
+                "in_archive", "A file inside an archive has to be taken out of it before anything can open it.");
         }
 
         string? error = FileOpener.Start(args.Path, out FileOpener.Opener? opener);
@@ -81,7 +81,7 @@ public partial class Actions
         if (ArchivePath.IsInside(args.Path))
         {
             return CommandResult<string?>.Fail(
-                "in_archive", "A terminal cannot open inside a zip. Extract it first.");
+                "in_archive", "A terminal cannot open inside an archive. Extract it first.");
         }
 
         string? error = TerminalLauncher.Start(args.Path);

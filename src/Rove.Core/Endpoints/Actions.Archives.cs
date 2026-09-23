@@ -32,7 +32,7 @@ public partial class Actions
         if (!File.Exists(source))
             return OpResult.Failure(archivePath, "not_found", $"No such file: {archivePath}");
         if (!ArchiveService.IsArchive(archivePath))
-            return OpResult.Failure(archivePath, "not_an_archive", $"{name} is not a zip file.");
+            return OpResult.Failure(archivePath, "not_an_archive", $"{name} is not an archive Rove can read.");
         if (ArchiveService.FreeDestination(targetDir, archivePath) is not { } destination)
             return OpResult.Failure(archivePath, "already_exists", $"There is no free name left for {name} here.");
 
@@ -50,7 +50,7 @@ public partial class Actions
         catch (InvalidDataException)
         {
             TryDeleteTree(LongPath.ForIo(destination));
-            return OpResult.Failure(archivePath, "bad_archive", $"{name} is damaged, or is not really a zip file.");
+            return OpResult.Failure(archivePath, "bad_archive", $"{name} is damaged, or is not really an archive.");
         }
         catch (UnauthorizedAccessException)
         {
@@ -88,9 +88,10 @@ public partial class Actions
             return CommandResult<OpResult[]>.Fail("not_found", $"Target directory does not exist: {args.TargetDirectory}");
 
         string stem = ArchiveService.ArchiveStem(args.Paths, args.TargetDirectory);
-        if (ArchiveService.FreeArchive(args.TargetDirectory, stem) is not { } destination)
+        if (ArchiveService.FreeArchive(args.TargetDirectory, stem, args.Format) is not { } destination)
             return CommandResult<OpResult[]>.Fail(
-                "already_exists", $"There is no free name left for {stem}{ArchiveService.ArchiveExtension} here.");
+                "already_exists",
+                $"There is no free name left for {stem}{ArchiveService.ExtensionFor(args.Format)} here.");
 
         string name = Path.GetFileName(destination);
         ProgressTicker ticker = new(progress);

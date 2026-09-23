@@ -92,20 +92,23 @@ public readonly record struct CommandDef(
     public static readonly CommandDef CopyPath =
         new("content.copy_path", "Copy Full Path", CommandKind.User, 12, CommandCategory.File, ["clipboard", "location"]);
     public static readonly CommandDef ExtractArchives =
-        new("content.extract", "Extract Zip Here", CommandKind.User, 13, CommandCategory.File,
-            ["unzip", "decompress", "archive"]);
+        new("content.extract", "Extract Archive Here", CommandKind.User, 13, CommandCategory.File,
+            ["unzip", "decompress", "archive", "tar", "targz"]);
     public static readonly CommandDef CompressItems =
         new("content.compress", "Compress to Zip", CommandKind.User, 14, CommandCategory.File, ["zip", "archive"]);
+    public static readonly CommandDef CompressItemsTarGz =
+        new("content.compress_tar_gz", "Compress to tar.gz", CommandKind.User, 15, CommandCategory.File,
+            ["tar", "targz", "gzip", "archive"]);
     public static readonly CommandDef ToggleCreateFile =
-        new("content.create_file", "New File", CommandKind.User, 15, CommandCategory.File, ["create", "add"]);
+        new("content.create_file", "New File", CommandKind.User, 16, CommandCategory.File, ["create", "add"]);
     public static readonly CommandDef ToggleCreateFolder =
-        new("content.create_folder", "New Folder", CommandKind.User, 16, CommandCategory.File,
+        new("content.create_folder", "New Folder", CommandKind.User, 17, CommandCategory.File,
             ["create", "add", "directory"]);
     public static readonly CommandDef ApplyCreate = new("content.create_apply", "Apply Create", CommandKind.System);
     public static readonly CommandDef CancelCreate = new("content.create_cancel", "Cancel Create", CommandKind.System);
 
     public static readonly CommandDef UndoLastAction =
-        new("content.undo", "Undo Last Action", CommandKind.User, 17, CommandCategory.File, ["revert", "undo"]);
+        new("content.undo", "Undo Last Action", CommandKind.User, 18, CommandCategory.File, ["revert", "undo"]);
 
     public static readonly CommandDef ToggleResizeColumns =
         new("content.resize_columns", "Resize Columns", CommandKind.User, 0, CommandCategory.View,
@@ -193,7 +196,7 @@ public readonly record struct CommandDef(
     public static readonly CommandDef ConfirmMoveRight = new("confirm.move_right", "Confirm: Highlight Confirm", CommandKind.System);
 
     public static readonly CommandDef CancelFileOperation =
-        new("content.cancel_operation", "Cancel Running File Operation", CommandKind.User, 18, CommandCategory.File,
+        new("content.cancel_operation", "Cancel Running File Operation", CommandKind.User, 19, CommandCategory.File,
             ["stop", "abort"]);
 
     public const string TabGoIdPrefix = "tab.go:";

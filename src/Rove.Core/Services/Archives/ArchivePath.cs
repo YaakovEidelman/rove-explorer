@@ -49,25 +49,40 @@ public readonly record struct ArchivePath(string Archive, string Entry)
     {
         location = default;
         string display = LongPath.Display(path ?? string.Empty);
-        string extension = ArchiveService.ArchiveExtension;
 
+        int bestEnd = -1;
+        foreach (string extension in ArchiveService.Extensions)
+        {
+            if (FindArchiveEnd(display, extension) is not { } end || (bestEnd >= 0 && end >= bestEnd))
+                continue;
+            bestEnd = end;
+        }
+
+        if (bestEnd < 0)
+            return false;
+
+        location = new ArchivePath(display[..bestEnd], Trim(display[bestEnd..]));
+        return true;
+    }
+
+    private static int? FindArchiveEnd(string display, string extension)
+    {
         int from = 0;
         while (from < display.Length)
         {
             int found = display.IndexOf(extension, from, StringComparison.OrdinalIgnoreCase);
             if (found < 0)
-                return false;
+                return null;
 
             int end = found + extension.Length;
             if ((end == display.Length || IsSeparator(display[end]))
                 && File.Exists(LongPath.ForIo(display[..end])))
             {
-                location = new ArchivePath(display[..end], Trim(display[end..]));
-                return true;
+                return end;
             }
             from = found + 1;
         }
-        return false;
+        return null;
     }
 
     public static string Trim(string entryName) =>

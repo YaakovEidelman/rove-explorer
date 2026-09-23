@@ -1,3 +1,4 @@
+using System.Formats.Tar;
 using System.IO.Compression;
 using Rove.Core.Endpoints;
 using Rove.Core.Protocol;
@@ -9,6 +10,19 @@ namespace Rove.Core.Tests;
 public class CompressTests
 {
     private readonly Actions _actions = new();
+
+    private static string[] TarNames(string archivePath)
+    {
+        using FileStream file = File.OpenRead(archivePath);
+        using GZipStream gzip = new(file, CompressionMode.Decompress);
+        using TarReader reader = new(gzip);
+
+        List<string> names = [];
+        TarEntry? entry;
+        while ((entry = reader.GetNextEntry()) is not null)
+            names.Add(entry.Name);
+        return [.. names.Order(StringComparer.Ordinal)];
+    }
 
     private static string[] Names(string archivePath)
     {
@@ -165,5 +179,36 @@ public class CompressTests
         Assert.True(result.IsOk);
         using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(Path.Combine(deep, "buried.zip")));
         Assert.Equal(["buried.txt"], zip.Entries.Select(e => e.FullName));
+    }
+
+    [Fact]
+    public void OneFolderBecomesATarGzNamedAfterIt()
+    {
+        using TempDir tmp = new();
+        tmp.Dir("project");
+        tmp.Dir("project/src");
+        File.WriteAllText(tmp.Sub("project", "src", "main.cs"), "code");
+
+        CommandResult<OpResult[]> result = _actions.CompressItems(
+            new([tmp.Sub("project")], tmp.Path, ArchiveFormat.TarGz));
+
+        Assert.True(result.IsOk, result.Message);
+        Assert.Equal(tmp.Sub("project.tar.gz"), result.Data![0].Item!.FullPath);
+        Assert.Contains("project/src/main.cs", TarNames(tmp.Sub("project.tar.gz")));
+    }
+
+    [Fact]
+    public void ATarGzRoveMadeIsATarGzRoveCanUnpack()
+    {
+        using TempDir tmp = new();
+        tmp.Dir("project");
+        File.WriteAllText(tmp.Sub("project", "main.cs"), "code");
+
+        _actions.CompressItems(new([tmp.Sub("project")], tmp.Path, ArchiveFormat.TarGz));
+        string away = tmp.Dir("elsewhere");
+        CommandResult<OpResult[]> unpacked = _actions.ExtractArchives(new([tmp.Sub("project.tar.gz")], away));
+
+        Assert.True(unpacked.IsOk, unpacked.Message);
+        Assert.Equal("code", File.ReadAllText(Path.Combine(away, "project", "project", "main.cs")));
     }
 }

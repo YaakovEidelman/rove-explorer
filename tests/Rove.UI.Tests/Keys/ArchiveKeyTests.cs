@@ -120,7 +120,7 @@ public class ArchiveKeyTests : HeadlessTest
 
         harness.GoTo(Path.Combine(harness.Root, "pack.zip"));
 
-        Assert.Contains("in a zip", harness.Model.ItemSummary);
+        Assert.Contains("in an archive", harness.Model.ItemSummary);
     });
 
     [Theory]
@@ -142,7 +142,7 @@ public class ArchiveKeyTests : HeadlessTest
         harness.Press(key);
 
         Assert.Contains(verb, harness.Model.StatusLine, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("does not work inside a zip", harness.Model.StatusLine);
+        Assert.Contains("does not work inside an archive", harness.Model.StatusLine);
     });
 
     [Fact]
