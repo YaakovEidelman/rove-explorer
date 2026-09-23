@@ -540,6 +540,17 @@
             <Setter Property="MinWidth" Value="120" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
+        <Style Selector="Border.transferbar">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+            <Setter Property="Padding" Value="14,7" />
+        </Style>
+        <Style Selector="Border.transferbar TextBlock.transfertext">
+            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
         <Style Selector="Border.confirmcard">
             <Setter Property="Width" Value="380" />
         </Style>

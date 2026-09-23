@@ -258,6 +258,8 @@ at the top of this file) as you edit them.
 | `content.paste`             | Paste items                  |
 | `content.copy_path`         | Copy full path               |
 | `content.duplicate`         | Duplicate items, next to themselves |
+| `content.move_to`           | Move To… (stage a move, same as Cut) |
+| `content.copy_to`           | Copy To… (stage a copy, same as Copy) |
 | `content.extract`           | Extract an archive here (zip, tar, tar.gz) |
 | `content.compress`          | Compress to a zip            |
 | `content.compress_tar_gz`   | Compress to a tar.gz         |
@@ -302,6 +304,21 @@ same folder they're already in, next to themselves, under an auto-generated
 name — `report.txt` becomes `report (copy).txt`, then `report (copy 2).txt`,
 and so on; a folder named `Notes` becomes `Notes (copy)` the same way. It
 does not work inside an archive, the trash, or administrator view.
+
+`content.move_to` (`Shift+X`) and `content.copy_to` (`Shift+Y`) stage the highlighted or marked
+items for a move or a copy and exist as their own palette entries ("Move To…"/"Copy To…") so the
+two-step "stage it, then walk to where it goes" flow is easy to find by name. While something is
+staged, an accent-colored bar appears under the path bar naming what's staged and how many items,
+and stays up across navigation so it can't be forgotten mid-move. `content.paste` (`P`) drops it in
+whatever folder you're standing in. `content.escape` (`Esc`) cancels the staged transfer, but only
+once there are no marks or an open filter left to clear first — so backing out of a filter box with
+`Esc` while something is staged doesn't also lose the staged items.
+
+`content.move_to` stages the same way `content.cut` does — a move can only land once, so both
+always clear themselves the moment `content.paste` succeeds. `content.copy_to` is a one-shot
+version of `content.copy`: it stages a copy that clears itself after the first successful paste,
+where plain `content.copy` (`Y`) leaves the clipboard staged so the same items can be pasted into
+several folders in a row without copying again each time.
 
 `nav.trash` walks into the trash on Linux. The path bar shows it as "Trash"
 rather than the real folder it lives at, and most verbs that write — rename,

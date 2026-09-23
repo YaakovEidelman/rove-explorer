@@ -15,11 +15,9 @@ The following is in no particular order (other then that prod grade is first, bu
 
 ## Important but can still be published without it.
 1. claiming the default file manager now force-kills whatever currently holds org.freedesktop.FileManager1 (e.g. Nautilus) so the claim takes effect right away. Deliberate on whether I actually want that, or whether there should at least be an option to skip the kill and only take over via normal D-Bus activation (i.e. only when nothing is currently running).
-2. Add a "Move To/Copy To/etc.." option, so a user doesn't have to manually cut/copy, paste.
-3. Add a right-click context menu, so the mouse reaches the same commands as the palette.
-4. Add a properties view for the highlighted item: folder size, owner, dates, permissions.
-5. Accessibility: name and describe controls (AutomationProperties) so screen readers work.
-6. Browse and extract .7z and .rar archives too (zip, tar and tar.gz are done). Compressing to either isn't realistically possible without shelling out to system tools: 7z needs an LZMA encoder no good C# library provides, and rar's compression format is proprietary and can't legally be written by open-source code.
+2. Add a properties view for the highlighted item: folder size, owner, dates, permissions.
+3. Accessibility: name and describe controls (AutomationProperties) so screen readers work.
+4. Browse and extract .7z and .rar archives too (zip, tar and tar.gz are done). Compressing to either isn't realistically possible without shelling out to system tools: 7z needs an LZMA encoder no good C# library provides, and rar's compression format is proprietary and can't legally be written by open-source code.
 
 ### Admin stuff
 1. Copy out of an admin folder: copy things from an admin folder into a normal folder. Rove reads as root and writes as you.

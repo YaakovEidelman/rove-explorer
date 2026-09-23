@@ -214,6 +214,8 @@ public partial class ContentViewModel : ViewModelBase
         _registry.Register(CommandDef.PasteItems, PasteItems, canRun: () => !InArchive && !InTrash && !IsAdminView);
         _registry.Register(CommandDef.CopyPath, CopyPath);
         _registry.Register(CommandDef.ContentDuplicate, DuplicateItems, canRun: () => !InArchive && !InTrash && !IsAdminView);
+        _registry.Register(CommandDef.MoveToHere, CutItems, canRun: () => !InArchive && !InTrash && !IsAdminView);
+        _registry.Register(CommandDef.CopyToHere, CopyToHereItems, canRun: () => !InArchive && !IsAdminView);
         _registry.Register(CommandDef.ExtractArchives, ExtractItems,
             canRun: () => !InArchive && !InTrash && !IsAdminView && HasArchiveTarget());
         _registry.Register(CommandDef.CompressItems, CompressItems, canRun: () => !InArchive && !InTrash && !IsAdminView);

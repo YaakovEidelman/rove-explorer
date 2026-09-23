@@ -95,6 +95,12 @@ public readonly record struct CommandDef(
         new("content.copy_path", "Copy Full Path", CommandKind.User, 12, CommandCategory.File, ["clipboard", "location"]);
     public static readonly CommandDef ContentDuplicate =
         new("content.duplicate", "Duplicate", CommandKind.User, 21, CommandCategory.File, ["copy", "clone"]);
+    public static readonly CommandDef MoveToHere =
+        new("content.move_to", "Move To…", CommandKind.User, 22, CommandCategory.File,
+            ["move", "relocate", "destination", "cut"]);
+    public static readonly CommandDef CopyToHere =
+        new("content.copy_to", "Copy To…", CommandKind.User, 23, CommandCategory.File,
+            ["copy", "duplicate", "destination", "clipboard"]);
     public static readonly CommandDef ExtractArchives =
         new("content.extract", "Extract Archive Here", CommandKind.User, 13, CommandCategory.File,
             ["unzip", "decompress", "archive", "tar", "targz"]);

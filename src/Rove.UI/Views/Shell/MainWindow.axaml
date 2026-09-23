@@ -163,6 +163,9 @@
                     </Panel>
                 </DockPanel>
             </Border>
+            <Border DockPanel.Dock="Top" Classes="transferbar" IsVisible="{Binding IsTransferPending}">
+                <TextBlock Classes="transfertext" Text="{Binding TransferBanner}" TextTrimming="CharacterEllipsis" />
+            </Border>
             <Border DockPanel.Dock="Bottom" Classes="statusbar">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="14">

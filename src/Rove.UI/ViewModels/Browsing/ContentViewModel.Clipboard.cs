@@ -17,13 +17,19 @@ public partial class ContentViewModel
             SetClipboard(ClipboardOp.Cut);
     }
 
-    private void SetClipboard(ClipboardOp op)
+    private void CopyToHereItems()
+    {
+        if (!RefusedInArchive("Copy") && !RefusedInAdminView("Copy"))
+            SetClipboard(ClipboardOp.Copy, oneShot: true);
+    }
+
+    private void SetClipboard(ClipboardOp op, bool oneShot = false)
     {
         List<ListViewItem> targets = Targets();
         if (targets.Count == 0)
             return;
         string[] paths = [.. targets.Select(t => t.Item.FullPath)];
-        _clipboard.Set(op, paths);
+        _clipboard.Set(op, paths, oneShot);
         _ = _systemClipboard.SetFilesAsync(paths, op);
         ClearMarks();
         string verb = op == ClipboardOp.Copy ? "Copied" : "Cut";
@@ -40,6 +46,7 @@ public partial class ContentViewModel
     {
         string[] paths;
         ClipboardOp clipboardOp;
+        bool oneShot = false;
         (IReadOnlyList<string> Paths, ClipboardOp Op)? external = await _systemClipboard.TryGetFilesAsync();
         bool internalStillOnSystemClipboard = _clipboard.HasItems
             && external is { } current
@@ -49,6 +56,7 @@ public partial class ContentViewModel
         {
             paths = [.. _clipboard.Paths];
             clipboardOp = _clipboard.Op;
+            oneShot = _clipboard.OneShot;
         }
         else if (external is { } ext)
         {
@@ -60,6 +68,7 @@ public partial class ContentViewModel
         {
             paths = [.. _clipboard.Paths];
             clipboardOp = _clipboard.Op;
+            oneShot = _clipboard.OneShot;
         }
         else
         {
@@ -101,7 +110,7 @@ public partial class ContentViewModel
             $"paste of {Describe(undone.Count)}",
             undone));
 
-        if (!copying)
+        if (!copying || oneShot)
             _clipboard.Clear();
 
         if (!result.IsOk)

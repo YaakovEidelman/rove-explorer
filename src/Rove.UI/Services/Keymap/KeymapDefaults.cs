@@ -50,6 +50,8 @@ public static class KeymapDefaults
                 new(K(Key.Y), CommandDef.CopyItems.Id),
                 new(K(Key.X), CommandDef.CutItems.Id),
                 new(K(Key.P), CommandDef.PasteItems.Id),
+                new(K(Key.X, KeyModifiers.Shift), CommandDef.MoveToHere.Id),
+                new(K(Key.Y, KeyModifiers.Shift), CommandDef.CopyToHere.Id),
                 new(K(Key.C), CommandDef.CopyPath.Id),
                 new(K(Key.E), CommandDef.ExtractArchives.Id),
                 new(K(Key.Z), CommandDef.CompressItems.Id),

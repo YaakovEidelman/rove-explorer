@@ -32,6 +32,20 @@ public partial class MainWindowViewModel
         }
     }
 
+    public bool IsTransferPending => _clipboard.HasItems;
+
+    public string TransferBanner
+    {
+        get
+        {
+            if (!_clipboard.HasItems)
+                return "";
+            string verb = _clipboard.Op == ClipboardOp.Copy ? "Copying" : "Moving";
+            int count = _clipboard.Paths.Count;
+            return $"{verb} {count} item{(count == 1 ? "" : "s")} — go to a folder and press P to drop it here · Esc to cancel";
+        }
+    }
+
     private void RefreshStatusBar()
     {
         OnPropertyChanged(nameof(ModeHint));
@@ -39,5 +53,7 @@ public partial class MainWindowViewModel
         OnPropertyChanged(nameof(IsErrorShown));
         OnPropertyChanged(nameof(ItemSummary));
         OnPropertyChanged(nameof(ClipboardSummary));
+        OnPropertyChanged(nameof(IsTransferPending));
+        OnPropertyChanged(nameof(TransferBanner));
     }
 }
