@@ -48,7 +48,7 @@ public partial class App : Application
             CommandRegistry registry = new(keymap);
             RoveCore core = new();
             FileClipboard fileClipboard = new();
-            IconCache iconCache = new(core.Actions.GetItemIcon);
+            IconCache iconCache = new(core.Actions.GetItemIcon, new ImagePreviewLoader());
             FileOperationViewModel fileOperation = new(registry);
             BookmarkStore bookmarks = new();
             SettingsStore settings = new();
@@ -115,7 +115,7 @@ public partial class App : Application
         CommandRegistry registry = new(keymap);
         RoveCore core = new();
         FileClipboard fileClipboard = new();
-        IconCache iconCache = new(core.Actions.GetItemIcon);
+        IconCache iconCache = new(core.Actions.GetItemIcon, new ImagePreviewLoader());
         FileOperationViewModel fileOperation = new(registry);
         BookmarkStore bookmarks = new();
         SettingsStore settings = new();

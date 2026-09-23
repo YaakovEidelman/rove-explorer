@@ -8,4 +8,6 @@ public abstract class HeadlessTest
         HeadlessUnitTestSession.GetOrStartForAssembly(typeof(HeadlessTest).Assembly);
 
     protected static Task OnUiThread(Action body) => _session.Dispatch(body, CancellationToken.None);
+
+    protected static Task<T> OnUiThread<T>(Func<Task<T>> body) => _session.Dispatch(body, CancellationToken.None);
 }

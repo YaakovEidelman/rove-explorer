@@ -9,11 +9,13 @@ namespace Rove.UI.Services;
 public class IconCache : IIconCache
 {
     private readonly Func<GetIconArgs, Task<CommandResult<byte[]?>>> _fetch;
+    private readonly IImagePreviewLoader _thumbnails;
     private readonly ConcurrentDictionary<(bool, string, int), Task<IImage?>> _cache = [];
 
-    public IconCache(Func<GetIconArgs, Task<CommandResult<byte[]?>>> fetch)
+    public IconCache(Func<GetIconArgs, Task<CommandResult<byte[]?>>> fetch, IImagePreviewLoader thumbnails)
     {
         _fetch = fetch;
+        _thumbnails = thumbnails;
     }
 
     public bool TryGetIcon(FolderItem item, int size, out IImage? icon)
@@ -35,11 +37,20 @@ public class IconCache : IIconCache
         return result;
     }
 
-    private static (bool, string, int) Key(FolderItem item, int size) =>
-        (item.IsDirectory, item.Extension, size);
+    private (bool, string, int) Key(FolderItem item, int size) =>
+        IsThumbnailable(item)
+            ? (false, item.FullPath, size)
+            : (item.IsDirectory, item.Extension, size);
+
+    private bool IsThumbnailable(FolderItem item) =>
+        !item.IsDirectory && _thumbnails.CanPreview(item.Extension);
 
     private async Task<IImage?> ExtractIconAsync(FolderItem item, int size)
     {
+        if (IsThumbnailable(item)
+            && await _thumbnails.LoadAsync(item.FullPath, size, CancellationToken.None) is { } thumbnail)
+            return thumbnail;
+
         try
         {
             byte[]? b = (await _fetch(new GetIconArgs(item, size))).Data;
