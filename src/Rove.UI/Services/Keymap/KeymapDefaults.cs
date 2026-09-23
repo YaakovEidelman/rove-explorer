@@ -41,6 +41,8 @@ public static class KeymapDefaults
                 new(K(Key.R), CommandDef.ToggleRenameItem.Id),
                 new(K(Key.R, KeyModifiers.Shift), CommandDef.ToggleRenameTab.Id),
                 new(K(Key.V), CommandDef.ToggleMarkItem.Id),
+                new(K(Key.A, KeyModifiers.Control), CommandDef.ContentSelectAll.Id),
+                new(K(Key.D, KeyModifiers.Control), CommandDef.ContentDuplicate.Id),
                 new(K(Key.OemPeriod), CommandDef.ToggleShowHidden.Id),
                 new(K(Key.Escape), CommandDef.EscapeBrowse.Id),
                 new(K(Key.D), CommandDef.DeleteItems.Id),

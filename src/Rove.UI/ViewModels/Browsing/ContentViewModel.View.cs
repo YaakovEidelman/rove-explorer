@@ -225,4 +225,10 @@ public partial class ContentViewModel
         foreach (ListViewItem item in DirectoryListing.Items)
             item.IsMarked = false;
     }
+
+    private void SelectAll()
+    {
+        foreach (ListViewItem item in DirectoryListing.Items)
+            item.IsMarked = true;
+    }
 }

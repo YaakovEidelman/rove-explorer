@@ -32,6 +32,7 @@ public class Dispatcher
         Register<RenameItemArgs, FolderItem?>("rename_item", _actions.RenameItem);
         Register<MoveItemsArgs, OpResult[]>("move_items", _actions.MoveItems);
         Register<CopyItemsArgs, OpResult[]>("copy_items", _actions.CopyItems);
+        Register<DuplicateItemsArgs, OpResult[]>("duplicate_items", _actions.DuplicateItems);
         Register<DeleteItemsArgs, OpResult[]>("delete_items", _actions.DeleteItems);
         Register<DeleteItemsArgs, OpResult[]>("delete_items_permanent", _actions.DeleteItemsPermanent);
         Register<RestoreItemsArgs, OpResult[]>("restore_items", _actions.RestoreItems);

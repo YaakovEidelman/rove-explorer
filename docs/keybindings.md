@@ -251,11 +251,13 @@ at the top of this file) as you edit them.
 | --------------------------- | ---------------------------- |
 | `content.toggle_mark`       | Mark / unmark item           |
 | `content.clear_marks`       | Clear all marks              |
+| `content.select_all`        | Mark every item in the folder |
 | `content.toggle_hidden`     | Show / hide hidden items     |
 | `content.copy`              | Copy items                   |
 | `content.cut`               | Cut items                    |
 | `content.paste`             | Paste items                  |
 | `content.copy_path`         | Copy full path               |
+| `content.duplicate`         | Duplicate items, next to themselves |
 | `content.extract`           | Extract an archive here (zip, tar, tar.gz) |
 | `content.compress`          | Compress to a zip            |
 | `content.compress_tar_gz`   | Compress to a tar.gz         |
@@ -278,6 +280,11 @@ at the top of this file) as you edit them.
 | `confirm.move_left`         | Confirm: highlight Cancel (`h`) |
 | `confirm.move_right`        | Confirm: highlight Confirm (`l`) |
 
+`content.toggle_mark` (`v`) marks or unmarks one item at a time, wherever the
+highlight is — mark item 1, jump to item 5, mark that too, and both stay
+marked even though nothing in between is. `content.select_all` (`Ctrl+A`)
+marks every item in the folder in one go.
+
 `content.toggle_hidden` (`.`) shows the items the system keeps out of the way
 — dot-files on Linux, hidden-flagged ones on Windows. It stays on until you
 turn it off, in every folder, and the status bar says so while it is. Files
@@ -289,6 +296,12 @@ a cut-and-paste goes home, and a delete comes back out of the Recycle Bin (on
 Linux, out of the trash). A permanent delete is the one thing it cannot undo —
 that is what makes it permanent. Undoing a new file or folder only removes it
 while it is still empty; once you have put something in it, it is yours.
+
+`content.duplicate` (`Ctrl+D`) copies the highlighted or marked items into the
+same folder they're already in, next to themselves, under an auto-generated
+name — `report.txt` becomes `report (copy).txt`, then `report (copy 2).txt`,
+and so on; a folder named `Notes` becomes `Notes (copy)` the same way. It
+does not work inside an archive, the trash, or administrator view.
 
 `nav.trash` walks into the trash on Linux. The path bar shows it as "Trash"
 rather than the real folder it lives at, and most verbs that write — rename,

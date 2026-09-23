@@ -110,6 +110,54 @@ public partial class Actions
     {
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(sourcePath)));
         string destPath = Path.Combine(LongPath.Display(targetDir), name);
+        return CopyToDest(sourcePath, destPath, overwrite, ticker, index, ct);
+    }
+
+    public CommandResult<OpResult[]> DuplicateItems(DuplicateItemsArgs args) =>
+        DuplicateItems(args, null, CancellationToken.None);
+
+    public Task<CommandResult<OpResult[]>> DuplicateItemsAsync(
+        DuplicateItemsArgs args,
+        IProgress<FileOpProgress>? progress = null,
+        CancellationToken ct = default
+    ) => Task.Run(() => DuplicateItems(args, progress, ct), CancellationToken.None);
+
+    private static CommandResult<OpResult[]> DuplicateItems(
+        DuplicateItemsArgs args, IProgress<FileOpProgress>? progress, CancellationToken ct
+    ) => RunBatch("Duplicating", args.Paths, progress, ct,
+            (source, ticker, index) => DuplicateOne(source, ticker, index, ct), precondition: null);
+
+    private static OpResult DuplicateOne(string sourcePath, ProgressTicker ticker, int index, CancellationToken ct)
+    {
+        string source = LongPath.ForIo(sourcePath);
+        if (!Exists(source))
+            return OpResult.Failure(sourcePath, "not_found", $"No such item: {sourcePath}");
+
+        string destPath = UniqueDuplicateName(sourcePath);
+        return CopyToDest(sourcePath, destPath, overwrite: false, ticker, index, ct);
+    }
+
+    private static string UniqueDuplicateName(string sourcePath)
+    {
+        string display = LongPath.Display(sourcePath);
+        string? dir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(display));
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(display));
+        bool isDir = Directory.Exists(LongPath.ForIo(sourcePath));
+        string stem = isDir ? name : Path.GetFileNameWithoutExtension(name);
+        string ext = isDir ? "" : Path.GetExtension(name);
+
+        string candidate = $"{stem} (copy){ext}";
+        for (int n = 2; Exists(LongPath.ForIo(Path.Combine(dir ?? "", candidate))); n++)
+            candidate = $"{stem} (copy {n}){ext}";
+
+        return Path.Combine(dir ?? "", candidate);
+    }
+
+    private static OpResult CopyToDest(
+        string sourcePath, string destPath, bool overwrite, ProgressTicker ticker, int index, CancellationToken ct
+    )
+    {
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(sourcePath)));
         string source = LongPath.ForIo(sourcePath);
         string dest = LongPath.ForIo(destPath);
 
@@ -118,7 +166,8 @@ public partial class Actions
             ct.ThrowIfCancellationRequested();
             if (Directory.Exists(source))
             {
-                if (PathGuard.IsSameOrDescendant(sourcePath, targetDir))
+                string destDir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(dest)) ?? dest;
+                if (PathGuard.IsSameOrDescendant(sourcePath, destDir))
                     return OpResult.Failure(sourcePath, "invalid_target", "Cannot copy a folder into itself.");
                 if (Exists(dest))
                     return OpResult.Failure(sourcePath, "already_exists", $"{name} already exists at the destination.");

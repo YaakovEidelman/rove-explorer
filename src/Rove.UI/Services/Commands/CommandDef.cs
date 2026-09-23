@@ -64,6 +64,8 @@ public readonly record struct CommandDef(
         new("content.toggle_mark", "Toggle Mark", CommandKind.User, 1, CommandCategory.File, ["select", "unmark"]);
     public static readonly CommandDef ClearMarks =
         new("content.clear_marks", "Clear Marks", CommandKind.User, 2, CommandCategory.File, ["deselect", "unmark all"]);
+    public static readonly CommandDef ContentSelectAll =
+        new("content.select_all", "Select All", CommandKind.User, 20, CommandCategory.File, ["mark all", "select"]);
     public static readonly CommandDef EscapeBrowse = new("content.escape", "Clear Marks / Filter", CommandKind.System);
     public static readonly CommandDef ToggleShowHidden =
         new("content.toggle_hidden", "Toggle Hidden Files", CommandKind.User, 3, CommandCategory.File,
@@ -91,6 +93,8 @@ public readonly record struct CommandDef(
         new("content.paste", "Paste Items", CommandKind.User, 11, CommandCategory.File, ["clipboard"]);
     public static readonly CommandDef CopyPath =
         new("content.copy_path", "Copy Full Path", CommandKind.User, 12, CommandCategory.File, ["clipboard", "location"]);
+    public static readonly CommandDef ContentDuplicate =
+        new("content.duplicate", "Duplicate", CommandKind.User, 21, CommandCategory.File, ["copy", "clone"]);
     public static readonly CommandDef ExtractArchives =
         new("content.extract", "Extract Archive Here", CommandKind.User, 13, CommandCategory.File,
             ["unzip", "decompress", "archive", "tar", "targz"]);

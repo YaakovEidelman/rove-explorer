@@ -128,6 +128,52 @@ public partial class ContentViewModel
             item.IsCut = isCut && cutPaths.Contains(item.Item.FullPath);
     }
 
+    private void DuplicateItems()
+    {
+        if (RefusedInArchive("Duplicate") || RefusedInTrash("Duplicate") || RefusedInAdminView("Duplicate"))
+            return;
+        _ = DuplicateItemsAsync();
+    }
+
+    private async Task DuplicateItemsAsync()
+    {
+        List<ListViewItem> targets = Targets();
+        if (targets.Count == 0)
+            return;
+        string[] paths = [.. targets.Select(t => t.Item.FullPath)];
+
+        CommandResult<OpResult[]>? outcome = await _operation.RunAsync(
+            $"Duplicating {Describe(paths.Length)}",
+            indeterminate: false,
+            (progress, ct) => _core.Actions.DuplicateItemsAsync(new(paths), progress, ct));
+
+        if (outcome is not { } result)
+            return;
+
+        int succeeded = 0;
+        List<PathPair> created = [];
+        if (result.Data is { } ops)
+        {
+            foreach (OpResult op in ops.Where(o => o.Ok))
+            {
+                succeeded++;
+                if (op.Item is not null)
+                {
+                    DirectoryListing.Upsert(op.Item);
+                    created.Add(new PathPair(op.Path, op.Item.FullPath));
+                }
+            }
+        }
+
+        ClearMarks();
+        _undo.Push(new(UndoAction.RemoveCopies, $"duplicate of {Describe(succeeded)}", created));
+
+        if (!result.IsOk)
+            ErrorRaised?.Invoke(DescribeFailure(result, "Duplicate"));
+        else
+            InfoRaised?.Invoke($"Duplicated {Describe(succeeded)}.");
+    }
+
     private void CopyPath()
     {
         List<ListViewItem> targets = Targets();

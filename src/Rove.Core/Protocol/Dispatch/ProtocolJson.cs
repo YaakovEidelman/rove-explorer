@@ -13,6 +13,7 @@ namespace Rove.Core.Protocol;
 [JsonSerializable(typeof(RenameItemArgs))]
 [JsonSerializable(typeof(MoveItemsArgs))]
 [JsonSerializable(typeof(CopyItemsArgs))]
+[JsonSerializable(typeof(DuplicateItemsArgs))]
 [JsonSerializable(typeof(DeleteItemsArgs))]
 [JsonSerializable(typeof(ExtractArchivesArgs))]
 [JsonSerializable(typeof(CompressItemsArgs))]
