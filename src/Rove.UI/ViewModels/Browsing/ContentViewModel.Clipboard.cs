@@ -23,14 +23,21 @@ public partial class ContentViewModel
             SetClipboard(ClipboardOp.Copy, oneShot: true);
     }
 
+    private void MoveToHereItems()
+    {
+        if (!RefusedInArchive("Cut") && !RefusedInTrash("Cut") && !RefusedInAdminView("Cut"))
+            SetClipboard(ClipboardOp.Cut, oneShot: true);
+    }
+
     private void SetClipboard(ClipboardOp op, bool oneShot = false)
     {
         List<ListViewItem> targets = Targets();
         if (targets.Count == 0)
             return;
         string[] paths = [.. targets.Select(t => t.Item.FullPath)];
-        _clipboard.Set(op, paths, oneShot);
-        _ = _systemClipboard.SetFilesAsync(paths, op);
+        Guid token = Guid.NewGuid();
+        _clipboard.Set(op, paths, oneShot, token);
+        _ = _systemClipboard.SetFilesAsync(paths, op, token);
         ClearMarks();
         string verb = op == ClipboardOp.Copy ? "Copied" : "Cut";
         InfoRaised?.Invoke($"{verb} {targets.Count} item{Plural(targets.Count)}.");
@@ -47,10 +54,9 @@ public partial class ContentViewModel
         string[] paths;
         ClipboardOp clipboardOp;
         bool oneShot = false;
-        (IReadOnlyList<string> Paths, ClipboardOp Op)? external = await _systemClipboard.TryGetFilesAsync();
-        bool internalStillOnSystemClipboard = _clipboard.HasItems
-            && external is { } current
-            && SamePaths(current.Paths, _clipboard.Paths);
+        (IReadOnlyList<string> Paths, ClipboardOp Op, Guid? Token)? external =
+            await _systemClipboard.TryGetFilesAsync();
+        bool internalStillOnSystemClipboard = _clipboard.HasItems && external?.Token == _clipboard.Token;
 
         if (internalStillOnSystemClipboard)
         {
@@ -111,20 +117,15 @@ public partial class ContentViewModel
             undone));
 
         if (!copying || oneShot)
+        {
             _clipboard.Clear();
+            _ = _systemClipboard.ClearAsync();
+        }
 
         if (!result.IsOk)
             ErrorRaised?.Invoke(DescribeFailure(result, "Paste"));
         else
             InfoRaised?.Invoke($"Pasted {Describe(succeeded)}.");
-    }
-
-    private static bool SamePaths(IReadOnlyList<string> a, IReadOnlyList<string> b)
-    {
-        if (a.Count != b.Count)
-            return false;
-        HashSet<string> set = new(a, StringComparer.OrdinalIgnoreCase);
-        return set.SetEquals(b);
     }
 
     private void RefreshCutFlags()

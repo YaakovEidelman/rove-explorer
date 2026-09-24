@@ -32,13 +32,13 @@ public partial class MainWindowViewModel
         }
     }
 
-    public bool IsTransferPending => _clipboard.HasItems;
+    public bool IsTransferPending => _clipboard.HasItems && _clipboard.OneShot;
 
     public string TransferBanner
     {
         get
         {
-            if (!_clipboard.HasItems)
+            if (!_clipboard.HasItems || !_clipboard.OneShot)
                 return "";
             string verb = _clipboard.Op == ClipboardOp.Copy ? "Copying" : "Moving";
             int count = _clipboard.Paths.Count;

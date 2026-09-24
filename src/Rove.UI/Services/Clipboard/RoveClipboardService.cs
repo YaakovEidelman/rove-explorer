@@ -12,6 +12,9 @@ public class RoveClipboardService : IRoveClipboardService
     private static readonly DataFormat<string> GnomeCopiedFiles =
         DataFormat.CreateStringPlatformFormat("x-special/gnome-copied-files");
 
+    private static readonly DataFormat<byte[]> RoveClipboardToken =
+        DataFormat.CreateBytesPlatformFormat("application/x-rove-clipboard-token");
+
     private readonly Func<IClipboard?> _clipboard;
     private readonly Func<IStorageProvider?> _storageProvider;
 
@@ -27,7 +30,7 @@ public class RoveClipboardService : IRoveClipboardService
         return cb is null ? Task.CompletedTask : cb.SetTextAsync(text);
     }
 
-    public async Task SetFilesAsync(IReadOnlyList<string> paths, ClipboardOp op)
+    public async Task SetFilesAsync(IReadOnlyList<string> paths, ClipboardOp op, Guid token)
     {
         IClipboard? clipboard = _clipboard();
         IStorageProvider? storage = _storageProvider();
@@ -43,6 +46,7 @@ public class RoveClipboardService : IRoveClipboardService
             if (item is not null)
                 transfer.Add(DataTransferItem.CreateFile(item));
         }
+        transfer.Add(DataTransferItem.Create(RoveClipboardToken, token.ToByteArray()));
 
         if (OperatingSystem.IsWindows())
         {
@@ -59,7 +63,7 @@ public class RoveClipboardService : IRoveClipboardService
         await clipboard.SetDataAsync(transfer);
     }
 
-    public async Task<(IReadOnlyList<string> Paths, ClipboardOp Op)?> TryGetFilesAsync()
+    public async Task<(IReadOnlyList<string> Paths, ClipboardOp Op, Guid? Token)?> TryGetFilesAsync()
     {
         IClipboard? clipboard = _clipboard();
         if (clipboard is null)
@@ -87,6 +91,15 @@ public class RoveClipboardService : IRoveClipboardService
                 op = ClipboardOp.Cut;
         }
 
-        return (paths, op);
+        byte[]? tokenBytes = await clipboard.TryGetValueAsync(RoveClipboardToken);
+        Guid? token = tokenBytes is { Length: 16 } ? new Guid(tokenBytes) : null;
+
+        return (paths, op, token);
+    }
+
+    public Task ClearAsync()
+    {
+        IClipboard? clipboard = _clipboard();
+        return clipboard is null ? Task.CompletedTask : clipboard.ClearAsync();
     }
 }
