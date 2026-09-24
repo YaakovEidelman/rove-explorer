@@ -19,50 +19,64 @@ telling you what it skipped.
 
 ## What goes in it
 
-One object per mode, mapping a key to a command:
+One line per command you want to change, command on the left, key on the right:
 
 ```json
 {
   // Comments and trailing commas are fine.
-  "browse": {
-    "ctrl+j": "content.move_down",
-    "ctrl+k": "content.move_up",
-    "d": null
-  },
-  "palette": {
-    "ctrl+y": "palette.execute"
-  }
+  "content.move_down": "ctrl+j",
+  "content.move_up": "ctrl+k",
+  "content.delete": null
 }
 ```
 
-- A key you list **replaces** whatever that key did by default.
-- A key you don't list keeps its default. You only write down what you change.
-- `null` (or `""`) **unbinds** the key, so it does nothing at all.
+- A command you list **gets** the key you gave it, wherever it already works.
+- A command you don't list keeps its default key. You only write down what you change.
+- `null` (or `""`) **unbinds** the command completely, so it does nothing at all.
+- To put a command on two keys at once, list them together:
+  `"content.move_down": ["ctrl+j", "j"]`.
+
+You don't need to know which mode a command lives in — Rove already does, and
+moves the command wherever it currently works. See "Commands that live in
+more than one place" below for the rare case where that's not enough.
 
 ### Giving a command a new key moves it
 
-When you point a key at a command, that command **moves there**: the keys it
-came with stop working, in that mode. The example above puts "move down" on
-`ctrl+j`, so plain `j` no longer moves down — which is the whole point of
-moving it.
+When you point a command at a key, that command **moves there**: whatever
+else used that key by default steps aside, in whichever mode(s) the command
+lives in. The example above puts "move down" on `ctrl+j`, so plain `j` no
+longer moves down — which is the whole point of moving it.
 
 Only the command you named is affected. Everything you didn't mention keeps
 its keys exactly as they were.
 
-If you want a command on two keys at once, write both of them down:
+### Commands that live in more than one place
+
+Almost every command only works in one mode — `browse`, the file list, for
+nearly everything — so you never have to think about modes at all.
+
+A handful of commands (moving up/down, for instance) work in more than one
+mode, each with its own default key, because the same physical key can mean
+something else there — `j` moves down in the file list, but types the letter
+"j" in a search box. Naming a command the normal way changes it everywhere
+it already works. To change just one of those places instead, or to give a
+brand new key to a command that has no key by default, say which mode you
+mean:
 
 ```json
 {
-  "browse": {
-    "ctrl+j": "content.move_down",
-    "j": "content.move_down"
-  }
+  "content.move_up": { "mode": "browse", "key": "ctrl+shift+k" },
+  "app.toggle_theme": { "mode": "browse", "key": "ctrl+shift+t" }
 }
 ```
 
+`"key"` here takes the same shapes as everywhere else: one key, a list of
+keys, or `null`/left out to unbind.
+
 ### Modes
 
-A mode is whatever surface is currently in front of you.
+A mode is whatever surface is currently in front of you. You only need one of
+these names for the `"mode"` form above.
 
 | Mode            | When it applies             |
 | --------------- | --------------------------- |

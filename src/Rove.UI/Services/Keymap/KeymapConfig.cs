@@ -55,58 +55,134 @@ public static class KeymapConfig
         using (document)
         {
             if (document.RootElement.ValueKind != JsonValueKind.Object)
-                return new([], ["must be an object of modes, e.g. { \"browse\": { \"j\": \"content.move_down\" } }"]);
+                return new([], ["must be an object of command → key, e.g. { \"content.move_down\": \"ctrl+j\" }"]);
 
-            foreach (JsonProperty modeEntry in document.RootElement.EnumerateObject())
-            {
-                if (!Enum.TryParse(modeEntry.Name, ignoreCase: true, out Mode mode))
-                {
-                    Add(problems, $"unknown mode \"{modeEntry.Name}\"");
-                    continue;
-                }
-                if (modeEntry.Value.ValueKind != JsonValueKind.Object)
-                {
-                    Add(problems, $"\"{modeEntry.Name}\" must be an object of key → command");
-                    continue;
-                }
-
-                foreach (JsonProperty binding in modeEntry.Value.EnumerateObject())
-                {
-                    if (!TryParseStroke(binding.Name, out KeyStroke stroke))
-                    {
-                        Add(problems, $"unknown key \"{binding.Name}\" in {modeEntry.Name}");
-                        continue;
-                    }
-
-                    if (binding.Value.ValueKind is JsonValueKind.Null)
-                    {
-                        overrides.Add(new(mode, stroke, null));
-                        continue;
-                    }
-                    if (binding.Value.ValueKind != JsonValueKind.String)
-                    {
-                        Add(problems, $"\"{binding.Name}\" in {modeEntry.Name} must be a command id or null");
-                        continue;
-                    }
-
-                    string action = binding.Value.GetString() ?? string.Empty;
-                    if (action.Length == 0)
-                    {
-                        overrides.Add(new(mode, stroke, null));
-                        continue;
-                    }
-                    if (!IsKnownCommand(action))
-                    {
-                        Add(problems, $"unknown command \"{action}\" in {modeEntry.Name}");
-                        continue;
-                    }
-                    overrides.Add(new(mode, stroke, action));
-                }
-            }
+            foreach (JsonProperty entry in document.RootElement.EnumerateObject())
+                ParseEntry(entry, overrides, problems);
         }
 
         return new(overrides, problems);
     }
+
+    private static void ParseEntry(JsonProperty entry, List<KeymapOverride> overrides, List<string> problems)
+    {
+        string command = entry.Name;
+        if (!IsKnownCommand(command))
+        {
+            Add(problems, $"unknown command \"{command}\"");
+            return;
+        }
+
+        Mode[] modes;
+        JsonElement keyValue;
+
+        if (entry.Value.ValueKind == JsonValueKind.Object)
+        {
+            if (!entry.Value.TryGetProperty("mode", out JsonElement modeElement)
+                || modeElement.ValueKind != JsonValueKind.String
+                || !Enum.TryParse(modeElement.GetString(), ignoreCase: true, out Mode mode))
+            {
+                Add(problems, $"\"{command}\" needs a valid \"mode\", e.g. {{ \"mode\": \"browse\", \"key\": ... }}");
+                return;
+            }
+            modes = [mode];
+            keyValue = entry.Value.TryGetProperty("key", out JsonElement k) ? k : default;
+        }
+        else
+        {
+            modes = DefaultModesFor(command);
+            keyValue = entry.Value;
+        }
+
+        if (!TryParseKeyValue(keyValue, out KeyStroke[]? strokes, out string? problem))
+        {
+            Add(problems, $"\"{command}\": {problem}");
+            return;
+        }
+
+        if (modes.Length == 0)
+        {
+            if (strokes is not null)
+                Add(problems, $"\"{command}\" has no key by default — say where with {{ \"mode\": \"browse\", \"key\": ... }}");
+            return;
+        }
+
+        foreach (Mode mode in modes)
+        {
+            if (strokes is null)
+            {
+                foreach (KeyStroke stroke in DefaultStrokesFor(mode, command))
+                    overrides.Add(new(mode, stroke, null));
+            }
+            else
+            {
+                foreach (KeyStroke stroke in strokes)
+                    overrides.Add(new(mode, stroke, command));
+            }
+        }
+    }
+
+    private static bool TryParseKeyValue(JsonElement value, out KeyStroke[]? strokes, out string? problem)
+    {
+        strokes = null;
+        problem = null;
+
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Undefined:
+            case JsonValueKind.Null:
+                return true;
+
+            case JsonValueKind.String:
+                string text = value.GetString() ?? string.Empty;
+                if (text.Length == 0)
+                    return true;
+                if (!TryParseStroke(text, out KeyStroke stroke))
+                {
+                    problem = $"unknown key \"{text}\"";
+                    return false;
+                }
+                strokes = [stroke];
+                return true;
+
+            case JsonValueKind.Array:
+                List<KeyStroke> list = [];
+                foreach (JsonElement item in value.EnumerateArray())
+                {
+                    if (item.ValueKind != JsonValueKind.String || !TryParseStroke(item.GetString() ?? string.Empty, out KeyStroke itemStroke))
+                    {
+                        problem = $"unknown key \"{item}\"";
+                        return false;
+                    }
+                    list.Add(itemStroke);
+                }
+                if (list.Count == 0)
+                {
+                    problem = "must list at least one key, or use null to unbind";
+                    return false;
+                }
+                strokes = [.. list];
+                return true;
+
+            default:
+                problem = "must be a key, a list of keys, or null";
+                return false;
+        }
+    }
+
+    private static readonly Lazy<Dictionary<string, Mode[]>> _defaultModesByCommand = new(() =>
+        KeymapDefaults.DefaultModeBindings
+            .SelectMany(map => map.Value.Select(ks => (Mode: map.Key, ks.Action)))
+            .GroupBy(t => t.Action, t => t.Mode)
+            .ToDictionary(g => g.Key, g => g.Distinct().ToArray()));
+
+    private static Mode[] DefaultModesFor(string command) =>
+        _defaultModesByCommand.Value.TryGetValue(command, out Mode[]? modes) ? modes : [];
+
+    private static IEnumerable<KeyStroke> DefaultStrokesFor(Mode mode, string command) =>
+        KeymapDefaults.DefaultModeBindings.TryGetValue(mode, out KommandShortcut[]? shortcuts)
+            ? shortcuts.Where(s => s.Action == command).Select(s => s.Stroke)
+            : [];
 
     private static void Add(List<string> problems, string problem)
     {

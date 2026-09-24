@@ -58,11 +58,11 @@ public class DefaultConfigFilesTests : IDisposable
     public void NeverOverwritesAFileThatIsAlreadyThere()
     {
         Directory.CreateDirectory(_dir);
-        File.WriteAllText(Keybindings, """{ "browse": { "j": "content.move_down" } }""");
+        File.WriteAllText(Keybindings, """{ "content.move_down": "j" }""");
 
         DefaultConfigFiles.EnsureExist(Keybindings, Bookmarks, Theme);
 
-        Assert.Equal("""{ "browse": { "j": "content.move_down" } }""", File.ReadAllText(Keybindings));
+        Assert.Equal("""{ "content.move_down": "j" }""", File.ReadAllText(Keybindings));
     }
 
     [Fact]

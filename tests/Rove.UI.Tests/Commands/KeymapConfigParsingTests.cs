@@ -7,17 +7,11 @@ namespace Rove.UI.Tests;
 public class KeymapConfigParsingTests
 {
     [Fact]
-    public void ReadsOneOverridePerMode()
+    public void PlainCommandAppliesToItsDefaultMode()
     {
-        KeymapLoad load = KeymapConfig.Parse("""
-        {
-          "browse":  { "ctrl+j": "content.move_down" },
-          "palette": { "ctrl+k": "palette.move_up" }
-        }
-        """);
+        KeymapLoad load = KeymapConfig.Parse("""{ "content.move_down": "ctrl+j" }""");
 
         Assert.Empty(load.Problems);
-        Assert.Equal(2, load.Overrides.Count);
         Assert.Contains(load.Overrides, o =>
             o.Mode == Mode.Browse
             && o.Stroke == new KeyStroke(Key.J, KeyModifiers.Control)
@@ -25,13 +19,79 @@ public class KeymapConfigParsingTests
     }
 
     [Fact]
-    public void NullUnbindsTheKey()
+    public void PlainCommandAppliesToEveryModeItAlreadyLivesIn()
     {
-        KeymapLoad load = KeymapConfig.Parse("""{ "browse": { "d": null, "x": "" } }""");
+        KeymapLoad load = KeymapConfig.Parse("""{ "content.move_up": "ctrl+shift+k" }""");
 
         Assert.Empty(load.Problems);
-        Assert.Equal(2, load.Overrides.Count);
+        KeyStroke stroke = new(Key.K, KeyModifiers.Control | KeyModifiers.Shift);
+        Assert.Contains(load.Overrides, o => o.Mode == Mode.Browse && o.Stroke == stroke && o.Action == CommandDef.ContentMoveUp.Id);
+        Assert.Contains(load.Overrides, o => o.Mode == Mode.LocalSearch && o.Stroke == stroke && o.Action == CommandDef.ContentMoveUp.Id);
+    }
+
+    [Fact]
+    public void ArrayGivesACommandSeveralKeys()
+    {
+        KeymapLoad load = KeymapConfig.Parse("""{ "content.move_down": ["ctrl+shift+j", "alt+j"] }""");
+
+        Assert.Empty(load.Problems);
+        Assert.All(load.Overrides, o => Assert.Equal(CommandDef.ContentMoveDown.Id, o.Action));
+        Assert.Contains(load.Overrides, o => o.Mode == Mode.Browse && o.Stroke == new KeyStroke(Key.J, KeyModifiers.Control | KeyModifiers.Shift));
+        Assert.Contains(load.Overrides, o => o.Mode == Mode.Browse && o.Stroke == new KeyStroke(Key.J, KeyModifiers.Alt));
+    }
+
+    [Fact]
+    public void NullUnbindsEveryDefaultKeyForTheCommand()
+    {
+        KeymapLoad load = KeymapConfig.Parse("""{ "content.move_up": null }""");
+
+        Assert.Empty(load.Problems);
+        Assert.Equal(4, load.Overrides.Count);
         Assert.All(load.Overrides, o => Assert.Null(o.Action));
+        Assert.Contains(load.Overrides, o => o.Mode == Mode.Browse);
+        Assert.Contains(load.Overrides, o => o.Mode == Mode.LocalSearch);
+    }
+
+    [Fact]
+    public void EmptyStringAlsoUnbinds()
+    {
+        KeymapLoad load = KeymapConfig.Parse("""{ "content.delete": "" }""");
+
+        Assert.Empty(load.Problems);
+        Assert.Single(load.Overrides);
+        Assert.Null(load.Overrides[0].Action);
+    }
+
+    [Fact]
+    public void ModeFormRestrictsToOneMode()
+    {
+        KeymapLoad load = KeymapConfig.Parse(
+            """{ "content.move_up": { "mode": "browse", "key": "ctrl+shift+k" } }""");
+
+        Assert.Empty(load.Problems);
+        Assert.Single(load.Overrides);
+        Assert.Equal(Mode.Browse, load.Overrides[0].Mode);
+    }
+
+    [Fact]
+    public void ModeFormLetsAKeylessCommandPickAMode()
+    {
+        KeymapLoad load = KeymapConfig.Parse(
+            """{ "app.toggle_theme": { "mode": "browse", "key": "ctrl+shift+t" } }""");
+
+        Assert.Empty(load.Problems);
+        Assert.Single(load.Overrides);
+        Assert.Equal(Mode.Browse, load.Overrides[0].Mode);
+        Assert.Equal(CommandDef.ToggleTheme.Id, load.Overrides[0].Action);
+    }
+
+    [Fact]
+    public void PlainKeylessCommandWithoutModeIsReported()
+    {
+        KeymapLoad load = KeymapConfig.Parse("""{ "app.toggle_theme": "ctrl+shift+t" }""");
+
+        Assert.Empty(load.Overrides);
+        Assert.Single(load.Problems);
     }
 
     [Fact]
@@ -40,7 +100,7 @@ public class KeymapConfigParsingTests
         KeymapLoad load = KeymapConfig.Parse("""
         {
           // move down with ctrl+j as well
-          "browse": { "ctrl+j": "content.move_down", }
+          "palette.execute": "ctrl+j",
         }
         """);
 
@@ -53,8 +113,9 @@ public class KeymapConfigParsingTests
     {
         KeymapLoad load = KeymapConfig.Parse("""
         {
-          "nosuchmode": { "j": "content.move_down" },
-          "browse": { "nosuchkey": "content.move_down", "z": "content.no_such_command" }
+          "content.no_such_command": "j",
+          "content.move_down": "nosuchkey",
+          "content.move_up": { "mode": "nosuchmode", "key": "j" }
         }
         """);
 
