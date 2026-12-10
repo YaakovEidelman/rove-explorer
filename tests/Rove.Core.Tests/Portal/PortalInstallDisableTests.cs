@@ -80,7 +80,7 @@ public class PortalInstallDisableTests
         string path = home.UserPortalFile();
         DesktopHome.Write(path, $"[preferred]\norg.freedesktop.impl.portal.FileChooser={Rove}\n");
         DesktopHome.Write(home.PortalStatePath,
-            $$"""{ "priorContent": "[preferred]\ndefault=hyprland;gtk\n", "configPath": "{{path}}" }""");
+            $$"""{ "priorContent": "[preferred]\ndefault=hyprland;gtk\n", "configPath": "{{path.Replace("\\", "\\\\")}}" }""");
 
         Assert.True(Disable(home));
 

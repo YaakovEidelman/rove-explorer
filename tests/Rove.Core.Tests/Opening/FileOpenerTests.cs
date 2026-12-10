@@ -274,7 +274,11 @@ public class FileOpenerTests
         using (opener)
         {
             Assert.Null(error);
-            Assert.Equal("Could not open prog.", await FileOpener.WaitForRefusal(opener, program));
+            // Some systems ship /bin/false as a multi-call binary that, renamed, complains on
+            // stderr instead of failing silently; either way the refusal must name the program.
+            string? refusal = await FileOpener.WaitForRefusal(opener, program);
+            Assert.NotNull(refusal);
+            Assert.StartsWith("Could not open prog", refusal);
         }
     }
 }
