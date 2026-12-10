@@ -29,17 +29,6 @@ public class PathGuardTests
     }
 
     [Fact]
-    public void WindowsReservedAndTrailingDot_FailOnWindows()
-    {
-        if (!OperatingSystem.IsWindows())
-            return;
-        Assert.NotNull(PathGuard.Validate("CON"));
-        Assert.NotNull(PathGuard.Validate("con.txt"));
-        Assert.NotNull(PathGuard.Validate("name."));
-        Assert.NotNull(PathGuard.Validate("name "));
-    }
-
-    [Fact]
     public void SafeCombine_RejectsTraversal()
     {
         using TempDir tmp = new();

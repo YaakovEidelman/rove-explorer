@@ -8,11 +8,6 @@ public static class RovePaths
     {
         get
         {
-            if (OperatingSystem.IsWindows())
-            {
-                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-                return Path.Combine(appData, AppFolderName);
-            }
             string configHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") is { Length: > 0 } dir
                 ? dir
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".config");
@@ -35,7 +30,7 @@ public static class RovePaths
         get
         {
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            if (!OperatingSystem.IsWindows() && ReadXdgDownloadDir(home) is { } configured)
+            if (ReadXdgDownloadDir(home) is { } configured)
                 return configured;
             return Path.Combine(home, "Downloads");
         }
@@ -72,11 +67,6 @@ public static class RovePaths
     {
         get
         {
-            if (OperatingSystem.IsWindows())
-            {
-                string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                return Path.Combine(local, AppFolderName);
-            }
             string stateHome = Environment.GetEnvironmentVariable("XDG_STATE_HOME") is { Length: > 0 } dir
                 ? dir
                 : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "state");

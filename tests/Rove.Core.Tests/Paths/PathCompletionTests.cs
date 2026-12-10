@@ -150,9 +150,8 @@ public class PathCompletionTests
     }
 
     [Fact]
-    public void CapitalsCountWhereTheFilesystemSaysTheyDo()
+    public void CapitalsCount()
     {
-        bool expected = !OperatingSystem.IsWindows();
-        Assert.Equal(!expected, PathCompletion.Matches("Report.txt", "rep"));
+        Assert.False(PathCompletion.Matches("Report.txt", "rep"));
     }
 }

@@ -109,8 +109,7 @@ public partial class MainWindow : Window
 
     private static WindowIcon? LoadIcon()
     {
-        string name = OperatingSystem.IsWindows() ? "rove.ico" : "png/rove-256.png";
-        using Stream? stream = typeof(MainWindow).Assembly.GetManifestResourceStream(name);
+        using Stream? stream = typeof(MainWindow).Assembly.GetManifestResourceStream("png/rove-256.png");
         return stream is null ? null : new WindowIcon(stream);
     }
 

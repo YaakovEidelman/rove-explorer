@@ -35,25 +35,12 @@ public partial class Actions
 
     public CommandResult<string?> OpenTrash(OpenTrashArgs args)
     {
-        if (OperatingSystem.IsWindows())
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo("explorer.exe", "shell:RecycleBinFolder") { UseShellExecute = true });
-                return CommandResult<string?>.Ok(null);
-            }
-            catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or FileNotFoundException)
-            {
-                return CommandResult<string?>.Fail("launch_failed", ex.Message);
-            }
-        }
-
         if (TrashService.BrowsePath is not { } path)
             return CommandResult<string?>.Fail("trash_unsupported", "There is no trash to open on this system.");
 
         try
         {
-            Directory.CreateDirectory(LongPath.ForIo(path));
+            Directory.CreateDirectory(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

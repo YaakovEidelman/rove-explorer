@@ -74,7 +74,7 @@ public readonly record struct CommandDef(
             ["show hidden", "hide hidden", "dotfiles", "unhide"]);
     public static readonly CommandDef DeleteItems =
         new("content.delete", $"Delete ({TrashService.DisplayName})", CommandKind.User, 4, CommandCategory.File,
-            ["remove", "trash", "recycle bin"]);
+            ["remove", "trash"]);
     public static readonly CommandDef DeleteItemsPermanent =
         new("content.delete_permanent", "Delete Permanently…", CommandKind.User, 5, CommandCategory.File,
             ["remove", "erase", "permanent"]);
@@ -222,7 +222,7 @@ public readonly record struct CommandDef(
     public static readonly CommandDef PromptCancel = new("prompt.cancel", "Prompt: Cancel", CommandKind.System);
     public static readonly CommandDef ShowTrash =
         new("nav.trash", $"Go to the {TrashService.DisplayName}", CommandKind.User, 10, CommandCategory.Navigation,
-            ["recycle bin", "deleted items"]);
+            ["deleted items"]);
 
     public const string BookmarkGoIdPrefix = "bookmark.go:";
     public static readonly CommandDef ToggleBookmark =

@@ -4,15 +4,11 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
-    <ApplicationIcon>Assets\rove.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>Rove.UI</RootNamespace>
-    <!-- What the published program is called on disk: Rove.exe, or Rove. -->
+    <!-- What the published program is called on disk: Rove. -->
     <AssemblyName>Rove</AssemblyName>
     <Version>0.2.0</Version>
-    <!-- The generated COM interop for the Start Menu shortcut is unsafe code. -->
-    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <!-- Published builds are compiled to native code: no runtime, no JIT. The
          analyzers keep anything that would need one from creeping back in. -->
     <PublishAot>true</PublishAot>
@@ -33,7 +29,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets/rove.ico" LogicalName="rove.ico" />
     <EmbeddedResource Include="Assets/rove.svg" LogicalName="rove.svg" />
     <EmbeddedResource Include="Assets/rove-symbolic.svg" LogicalName="rove-symbolic.svg" />
     <EmbeddedResource Include="Assets/png/rove-*.png" LogicalName="png/%(Filename)%(Extension)" />

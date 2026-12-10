@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Rove is a keyboard-first, cross-platform (Windows/Linux) file manager built with
+Rove is a keyboard-first, Linux-only file manager built with
 .NET 10 and Avalonia. It compiles to native code ahead-of-time (AOT) — no
 runtime to install, fast startup.
 
@@ -37,7 +37,7 @@ scripts/build.sh
 scripts/todo-done.sh "text the item starts with"
 
 # Publish a release build (AOT, native)
-dotnet publish src/Rove.UI/Rove.UI.csproj -c Release -r <win-x64|linux-x64>
+dotnet publish src/Rove.UI/Rove.UI.csproj -c Release -r linux-x64
 ```
 
 When you do something often by hand, add a script for it in `scripts/`.
@@ -45,16 +45,14 @@ When you do something often by hand, add a script for it in `scripts/`.
 `Rove.slnx` is the solution file (the new XML-based slnx format, not `.sln`).
 
 CI has three workflows. `.github/workflows/build.yml` is the reusable job
-that tests and publishes win-x64 and linux-x64 separately — native AOT
-compiles on the platform it targets, no cross-compiling — and is called by
+that tests and publishes linux-x64 (native AOT) and is called by
 the other two rather than duplicated. `dev-build.yml` (manual-trigger only,
 `workflow_dispatch`) calls it and replaces a single rolling `dev`
 prerelease. `release.yml` (triggered by a pushed `vX.Y.Z` tag) calls it and
 creates a permanent, versioned GitHub release with generated notes — the
 stable channel. For day-to-day solo dev, skip CI and run
-`scripts/dev-release-linux.sh` (Linux) or `scripts/dev-release-win.ps1` (Windows)
-instead — each tests, publishes, and uploads its own platform's asset to
-the `dev` release directly from a local machine.
+`scripts/dev-release-linux.sh` instead — it tests, publishes, and uploads the
+asset to the `dev` release directly from a local machine.
 
 ## Architecture
 
@@ -126,11 +124,11 @@ document it in `docs/keybindings.md`.
 
 ### Platform abstraction
 
-Windows/Linux differences are split into paired files rather than `#if`
-blocks: `WindowsTrash`/`LinuxTrash`, `WindowsInstall`/`LinuxInstall`, and an
-`IIconFetcher` interface with a `IconFetcherChooser.CreateForHost()` factory.
-Follow this pattern for new platform-specific behavior — a small interface or
-static chooser, one implementation file per OS.
+Rove targets Linux only; there is no Windows or macOS code. The Linux
+implementations keep their `Linux` prefix (`LinuxTrash`, `LinuxInstall`, ...)
+and `Rove.Core`, `Rove.UI` and `Rove.Portal` are each marked
+`[assembly: SupportedOSPlatform("linux")]`. Interfaces such as `IIconFetcher`
+(with `IconFetcherChooser.CreateForHost()`) remain where tests need a fake.
 
 ### Self-install/update
 
@@ -169,7 +167,5 @@ compile time of a `dotnet build`.
   `Press(Key)`/`Settle()` so key-routing tests exercise the same path a real
   keypress takes. Prefer extending `WindowHarness` over mocking ViewModels
   when testing keyboard behavior.
-- `tests/Rove.Portal.Tests` — xUnit against `Rove.Portal`, Linux-only (see
-  `src/Rove.Portal/TODO.md`). Skipped on Windows CI (`build.yml`'s windows
-  job runs only the other two `dotnet test` invocations directly); included
-  when running the full `Rove.slnx` solution.
+- `tests/Rove.Portal.Tests` — xUnit against `Rove.Portal`, (see
+  `src/Rove.Portal/TODO.md`).

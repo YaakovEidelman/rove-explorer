@@ -43,5 +43,4 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Rove $VERSION" \
             --generate-notes \
-            dist/rove-win-x64.zip \
             dist/rove-linux-x64.tar.gz

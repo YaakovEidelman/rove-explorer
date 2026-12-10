@@ -78,14 +78,14 @@ public static class ArchiveBrowser
     public static string CopyOut(ArchivePath location)
     {
         if (location.IsRoot)
-            return LongPath.Display(location.Archive);
+            return location.Archive;
 
         string folder = Path.Combine(Path.GetTempPath(), TempFolderName, Fingerprint(location.Archive));
         string target = ArchiveService.EntryPathInside(folder, location.Entry)
             ?? throw new IOException($"{location.Name} cannot be written to a folder of its own.");
 
         if (Path.GetDirectoryName(target) is { Length: > 0 } parent)
-            Directory.CreateDirectory(LongPath.ForIo(parent));
+            Directory.CreateDirectory(parent);
 
         if (IsStale(target, location.Archive))
             ExtractSingleEntry(location, target);
@@ -96,15 +96,15 @@ public static class ArchiveBrowser
     {
         if (ArchiveService.KindOf(location.Archive) == ArchiveService.Kind.Zip)
         {
-            using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(location.Archive));
+            using ZipArchive zip = ZipFile.OpenRead(location.Archive);
             ZipArchiveEntry entry = FindZipEntry(zip, location.Entry)
                 ?? throw new FileNotFoundException($"{location.Name} is not in this archive.", location.FullPath);
-            entry.ExtractToFile(LongPath.ForIo(target), overwrite: true);
+            entry.ExtractToFile(target, overwrite: true);
             return;
         }
 
         bool gzip = ArchiveService.KindOf(location.Archive) == ArchiveService.Kind.TarGz;
-        using FileStream file = new(LongPath.ForIo(location.Archive), FileMode.Open, FileAccess.Read, FileShare.Read);
+        using FileStream file = new(location.Archive, FileMode.Open, FileAccess.Read, FileShare.Read);
         using Stream content = gzip ? new GZipStream(file, CompressionMode.Decompress) : file;
         using TarReader reader = new(content);
 
@@ -114,7 +114,7 @@ public static class ArchiveBrowser
             if (entry2.EntryType is TarEntryType.RegularFile or TarEntryType.V7RegularFile
                 && PathCompare.Comparer.Equals(NormalizeName(entry2), location.Entry))
             {
-                entry2.ExtractToFile(LongPath.ForIo(target), overwrite: true);
+                entry2.ExtractToFile(target, overwrite: true);
                 return;
             }
         }
@@ -141,7 +141,7 @@ public static class ArchiveBrowser
 
     private static IEnumerable<Entry> ReadZipEntries(string archivePath)
     {
-        using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(archivePath));
+        using ZipArchive zip = ZipFile.OpenRead(archivePath);
         foreach (ZipArchiveEntry entry in zip.Entries)
         {
             string name = entry.FullName.Replace('\\', '/');
@@ -152,7 +152,7 @@ public static class ArchiveBrowser
 
     private static IEnumerable<Entry> ReadTarEntries(string archivePath, bool gzip)
     {
-        using FileStream file = new(LongPath.ForIo(archivePath), FileMode.Open, FileAccess.Read, FileShare.Read);
+        using FileStream file = new(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         using Stream content = gzip ? new GZipStream(file, CompressionMode.Decompress) : file;
         using TarReader reader = new(content);
 
@@ -179,9 +179,9 @@ public static class ArchiveBrowser
     {
         try
         {
-            string io = LongPath.ForIo(copy);
+            string io = copy;
             return !File.Exists(io)
-                || File.GetLastWriteTimeUtc(io) < File.GetLastWriteTimeUtc(LongPath.ForIo(archive));
+                || File.GetLastWriteTimeUtc(io) < File.GetLastWriteTimeUtc(archive);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -193,7 +193,7 @@ public static class ArchiveBrowser
     {
         try
         {
-            return File.GetLastWriteTime(LongPath.ForIo(archive));
+            return File.GetLastWriteTime(archive);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -203,7 +203,7 @@ public static class ArchiveBrowser
 
     private static string Fingerprint(string archive)
     {
-        string key = LongPath.Display(archive);
+        string key = archive;
         if (PathCompare.Comparison == StringComparison.OrdinalIgnoreCase)
             key = key.ToUpperInvariant();
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key)))[..16];

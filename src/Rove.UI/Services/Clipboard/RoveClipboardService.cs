@@ -6,9 +6,6 @@ namespace Rove.UI.Services;
 
 public class RoveClipboardService : IRoveClipboardService
 {
-    private static readonly DataFormat<byte[]> WindowsPreferredDropEffect =
-        DataFormat.CreateBytesPlatformFormat("Preferred DropEffect");
-
     private static readonly DataFormat<string> GnomeCopiedFiles =
         DataFormat.CreateStringPlatformFormat("x-special/gnome-copied-files");
 
@@ -48,12 +45,7 @@ public class RoveClipboardService : IRoveClipboardService
         }
         transfer.Add(DataTransferItem.Create(RoveClipboardToken, token.ToByteArray()));
 
-        if (OperatingSystem.IsWindows())
-        {
-            byte[] dropEffect = BitConverter.GetBytes(op == ClipboardOp.Cut ? 2 : 1);
-            transfer.Add(DataTransferItem.Create(WindowsPreferredDropEffect, dropEffect));
-        }
-        else if (OperatingSystem.IsLinux())
+        if (OperatingSystem.IsLinux())
         {
             string verb = op == ClipboardOp.Cut ? "cut" : "copy";
             string value = verb + "\n" + string.Join('\n', paths.Select(p => new Uri(p).AbsoluteUri));
@@ -84,12 +76,6 @@ public class RoveClipboardService : IRoveClipboardService
             return null;
 
         ClipboardOp op = ClipboardOp.Copy;
-        if (OperatingSystem.IsWindows())
-        {
-            byte[]? dropEffect = await clipboard.TryGetValueAsync(WindowsPreferredDropEffect);
-            if (dropEffect is { Length: >= 4 } && BitConverter.ToInt32(dropEffect, 0) == 2)
-                op = ClipboardOp.Cut;
-        }
 
         byte[]? tokenBytes = await clipboard.TryGetValueAsync(RoveClipboardToken);
         Guid? token = tokenBytes is { Length: 16 } ? new Guid(tokenBytes) : null;

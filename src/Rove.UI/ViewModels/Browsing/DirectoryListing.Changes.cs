@@ -9,7 +9,7 @@ public partial class DirectoryListing
         _unfilteredContent.FindIndex(x => PathCompare.PathMatches(x.Item.FullPath, path));
 
     private bool Belongs(string path) =>
-        Path.GetDirectoryName(LongPath.Display(path)) is { Length: > 0 } parent
+        Path.GetDirectoryName(path) is { Length: > 0 } parent
         && PathCompare.PathMatches(parent, CurrentDir);
 
     public void Upsert(FolderItem item)

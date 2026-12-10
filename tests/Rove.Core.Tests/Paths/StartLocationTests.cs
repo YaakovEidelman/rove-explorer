@@ -5,11 +5,8 @@ namespace Rove.Core.Tests;
 
 public class StartLocationTests
 {
-    private static string Abs(string path) =>
-        OperatingSystem.IsWindows() ? "C:" + path.Replace('/', Path.DirectorySeparatorChar) : path;
-
-    private static readonly string Folder = Abs("/home/me/projects");
-    private static readonly string File_ = Abs("/home/me/projects/notes.txt");
+    private static readonly string Folder = "/home/me/projects";
+    private static readonly string File_ = "/home/me/projects/notes.txt";
 
     private static Func<string, bool> Only(string path) =>
         candidate => string.Equals(candidate, path, StringComparison.Ordinal);
@@ -46,7 +43,7 @@ public class StartLocationTests
     [Fact]
     public void TheFirstArgumentThatExistsWins()
     {
-        Assert.Equal(Folder, StartLocation.From([Abs("/gone"), Folder], Only(Folder), Nothing));
+        Assert.Equal(Folder, StartLocation.From(["/gone", Folder], Only(Folder), Nothing));
     }
 
     [Fact]
@@ -66,7 +63,7 @@ public class StartLocationTests
     {
         Assert.Equal(
             PathCompare.DefaultStartDirectory(),
-            StartLocation.From([Abs("/does/not/exist")], Nothing, Nothing));
+            StartLocation.From(["/does/not/exist"], Nothing, Nothing));
     }
 
     [Fact]
@@ -79,7 +76,7 @@ public class StartLocationTests
     public void ExplicitTargetIsNullWhenNothingResolves()
     {
         Assert.Null(StartLocation.ExplicitTarget([], Nothing, Nothing));
-        Assert.Null(StartLocation.ExplicitTarget([Abs("/does/not/exist")], Nothing, Nothing));
+        Assert.Null(StartLocation.ExplicitTarget(["/does/not/exist"], Nothing, Nothing));
     }
 
     [Fact]
@@ -94,7 +91,7 @@ public class StartLocationTests
     {
         string[] args = [StartLocation.SelectFlag, Folder];
 
-        Assert.Equal(Abs("/home/me"), StartLocation.ExplicitTarget(args, Only(Folder), Nothing));
+        Assert.Equal("/home/me", StartLocation.ExplicitTarget(args, Only(Folder), Nothing));
         Assert.Equal(Folder, StartLocation.ExplicitHighlight(args, Only(Folder), Nothing));
     }
 

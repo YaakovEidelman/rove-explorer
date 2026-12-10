@@ -15,7 +15,7 @@ public static class PathResolver
 
         try
         {
-            string baseDir = Path.GetFullPath(LongPath.Display(currentDirectory));
+            string baseDir = Path.GetFullPath(currentDirectory);
             string full = Path.IsPathRooted(text)
                 ? Path.GetFullPath(text)
                 : Path.GetFullPath(text, baseDir);
@@ -55,9 +55,6 @@ public static class PathResolver
     {
         if (text.Length == 0)
             return text;
-        if (OperatingSystem.IsWindows())
-            return Environment.ExpandEnvironmentVariables(text);
-
         StringBuilder result = new(text.Length);
         for (int i = 0; i < text.Length; i++)
         {

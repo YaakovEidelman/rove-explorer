@@ -9,7 +9,7 @@ public static class TarBuilder
 {
     public static string Make(string path, bool gzip, params (string Name, string Content)[] entries)
     {
-        using FileStream file = new(LongPath.ForIo(path), FileMode.Create);
+        using FileStream file = new(path, FileMode.Create);
         using Stream output = gzip ? new GZipStream(file, CompressionLevel.Optimal) : file;
         using TarWriter writer = new(output);
 

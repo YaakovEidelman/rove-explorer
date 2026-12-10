@@ -5,10 +5,7 @@ want to change some of them.
 
 ## Where the file goes
 
-| OS            | Path                                         |
-| ------------- | -------------------------------------------- |
-| Windows       | `%APPDATA%\rove\keybindings.json`             |
-| Linux / macOS | `$XDG_CONFIG_HOME/rove/keybindings.json`, or `~/.config/rove/keybindings.json` |
+`$XDG_CONFIG_HOME/rove/keybindings.json`, or `~/.config/rove/keybindings.json`.
 
 If the file isn't there, Rove uses its defaults and says nothing. Rove reads
 it once, at startup — restart the app after editing.
@@ -171,8 +168,7 @@ and `f1`–`f12`. Punctuation is written as itself: `/`, `.`, `,`, `-`, `=`,
 
 `content.edit_path` opens the path at the top as a text box holding where
 you are. It takes anything a shell would: an absolute path, one relative to
-where you are, `~`, or an environment variable (`$HOME` on Linux, `%TEMP%` on
-Windows). Type a file rather than a folder and Rove opens the folder around
+where you are, `~`, or an environment variable (`$HOME`). Type a file rather than a folder and Rove opens the folder around
 it with that file highlighted.
 
 `Tab` in that box completes what you have typed against what is really in the
@@ -220,16 +216,11 @@ command palette by full name, like "Unmount USB 1: STICK":
   install.
 
 A USB drive is named by its model, with the volume name after it: `USB 1: SanDisk 3.2Gen1
-(ARCH_202605)`. Like drive letters on Windows, each drive gets a number that it keeps: plug the
+(ARCH_202605)`. Each drive gets a number that it keeps: plug the
 same stick in next week and it's still `USB 1`. Numbers are saved in `drive-numbers.txt` in Rove's
 state folder.
 Inside a drive, the path bar and tab show its name (`USB 1: STICK › photos`) instead of the
 `/run/media/…` folder it's mounted on. Phones and servers are shown by name the same way.
-
-On Windows, USB drives (sticks and USB hard drives) show up the same way, named by model with the
-label and letter after it: `USB 1: SanDisk Cruzer (STICK, E:)`. Windows mounts them itself, so
-there's no "Open" or "Unmount", just "Go to", "Eject" and "Format". Format offers exFAT, FAT32 and
-NTFS, and Windows asks for admin rights first. Phones and servers are Linux only for now.
 
 The drive list updates on its own when something is plugged in or removed.
 
@@ -266,21 +257,18 @@ Connecting to servers is Linux-only for now.
 folder you are looking at. On Linux it uses the program named in the `TERMINAL` environment
 variable, then `xdg-terminal-exec`, `x-terminal-emulator`, and a list of common terminals
 (ghostty, kitty, alacritty, foot, wezterm, gnome-terminal, konsole, xfce4-terminal, tilix,
-xterm). On Windows it uses Windows Terminal, or `cmd` if that is not installed. It does not work
+xterm). It does not work
 inside a zip or the trash.
 
 ### Open With
 
-`content.open_with` ("Open With…" in the command palette) works on the highlighted file. On
-Linux it lists only the apps the system says can open that kind of file, the default first. The
+`content.open_with` ("Open With…" in the command palette) works on the highlighted file. It lists only the apps the system says can open that kind of file, the default first. The
 last entry, "Other apps…", lists every installed app that takes a file, for when the right one
-is not registered for the type. Choosing an app opens the file with it. On Windows it hands off
-to the system's own "Open With" dialog instead of building a list, since Windows already owns
-that picker. It works on files only — with a folder highlighted, it shows greyed out in the
+is not registered for the type. Choosing an app opens the file with it. It works on files only — with a folder highlighted, it shows greyed out in the
 command palette and cannot be chosen.
 
 When `Enter` opens a file and nothing on the system is set up to open it, Rove puts up the
-same app list (or, on Windows, the same system dialog) instead of only saying so.
+same app list instead of only saying so.
 
 `Enter` on a compiled program with its execute bit set (an ELF binary, an AppImage) runs it,
 the way Nautilus does, from the folder it sits in. Scripts are not run; they open in
@@ -384,7 +372,7 @@ at the top of this file) as you edit them.
 | `content.extract`           | Extract an archive here (zip, tar, tar.gz) |
 | `content.compress`          | Compress to a zip            |
 | `content.compress_tar_gz`   | Compress to a tar.gz         |
-| `content.delete`            | Delete (Recycle Bin / Trash) |
+| `content.delete`            | Delete (Trash) |
 | `content.delete_permanent`  | Delete permanently           |
 | `content.restore_trashed`   | Put back, out of the trash   |
 | `content.restore_all_trashed` | Put everything back, out of the trash |
@@ -418,24 +406,23 @@ marked even though nothing in between is. `content.select_all` (`Ctrl+A`)
 marks every item in the folder in one go.
 
 `content.toggle_hidden` (`.`) shows the items the system keeps out of the way
-— dot-files on Linux, hidden-flagged ones on Windows. It stays on until you
+— dot-files. It stays on until you
 turn it off, in every folder, and the status bar says so while it is. Files
 the OS marks as its own are never listed either way.
 
 `content.undo` walks back the last twenty actions, one press per action: a
 rename goes back to the old name, a paste is taken back off the destination,
-a cut-and-paste goes home, and a delete comes back out of the Recycle Bin (on
-Linux, out of the trash). A permanent delete is the one thing it cannot undo —
+a cut-and-paste goes home, and a delete comes back out of the trash. A permanent delete is the one thing it cannot undo —
 that is what makes it permanent. Undoing a new file or folder only removes it
 while it is still empty; once you have put something in it, it is yours.
 
 `content.properties` (`Alt+Enter`, or "Properties…" in the palette) opens a card for the
 highlighted item: where it is, its size (for a folder, everything inside it), the dates, the owner
-and group, and its permissions. Below that is an "Access" list you can change. On Linux it has
+and group, and its permissions. Below that is an "Access" list you can change. It has
 one row each for the owner, the group and everyone else: `l` (or `Enter`/`Space`) steps to the
 next level and `h` to the one before. A file goes None → Read-only → Read and write. A folder goes
 None → List files only → Access files → Create and delete files. Files also get an "Allow running
-as a program" switch. On Windows the only row is "Read-only", for files. Each change is saved
+as a program" switch. Each change is saved
 right away. If you don't own the item, Rove says so and nothing changes. It doesn't work inside
 an archive or in administrator view.
 
@@ -474,9 +461,7 @@ the highlighted or marked items back where they were deleted from, reading
 the record the trash keeps of each; `content.restore_all_trashed` does the
 same for everything in the trash, regardless of how deep you have browsed
 into it. `content.empty_trash` permanently deletes everything in the trash,
-after confirming — the same one-way trip as `content.delete_permanent`. On
-Windows the Recycle Bin is not a folder anything can list, so `nav.trash`
-opens it in Explorer instead, and the other three commands do nothing there.
+after confirming — the same one-way trip as `content.delete_permanent`.
 
 `bookmark.toggle` (`b`) keeps the highlighted item — or, in an empty folder,
 the folder you are standing in — and pressing it again on the same thing

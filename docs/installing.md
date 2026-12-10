@@ -8,22 +8,21 @@ three libraries it draws with. Keep them together — running the program is wha
 installs the set.
 
 The first time it starts, Rove copies itself to where the operating system
-keeps programs and tells the desktop it exists. After that it is in the Start
-Menu or the app grid like anything else, with its own icon, and you can delete
+keeps programs and tells the desktop it exists. After that it is in the
+app launcher like anything else, with its own icon, and you can delete
 what you downloaded.
 
 ## Where things go
 
-| | Windows | Linux |
-| --- | --- | --- |
-| The program | `%LOCALAPPDATA%\Programs\Rove\` | `~/.local/lib/rove/` |
-| Its name on PATH | — | `~/.local/bin/rove`, a link to the program |
-| How the desktop finds it | a Start Menu shortcut | `~/.local/share/applications/rove.desktop` |
-| Icons | inside the program | `~/.local/share/icons/hicolor/…` |
-| Notes to itself | `%LOCALAPPDATA%\rove\installed.json` | `~/.local/state/rove/installed.json` |
+| | Linux |
+| --- | --- |
+| The program | `~/.local/lib/rove/` |
+| Its name on PATH | `~/.local/bin/rove`, a link to the program |
+| How the desktop finds it | `~/.local/share/applications/rove.desktop` |
+| Icons | `~/.local/share/icons/hicolor/…` |
+| Notes to itself | `~/.local/state/rove/installed.json` |
 
-Windows also gets an entry in Installed Apps, so Rove uninstalls the way
-everything else does. None of this needs an administrator: it is your install,
+None of this needs an administrator: it is your install,
 in your account.
 
 The program and its libraries live together in one folder, which is why Linux

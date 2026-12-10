@@ -96,9 +96,6 @@ public class FileOpenerTests
     [Fact]
     public void APresentButUnrunnableNameIsNotAnOpener()
     {
-        if (OperatingSystem.IsWindows())
-            return;
-
         string directory = System.IO.Directory.CreateTempSubdirectory("rove-openers-").FullName;
         try
         {
@@ -112,27 +109,6 @@ public class FileOpenerTests
                 unrunnable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
 
             Assert.True(FileOpener.IsRunnable(unrunnable));
-        }
-        finally
-        {
-            System.IO.Directory.Delete(directory, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void OnWindowsAnOpenerThatIsThereCanBeRun()
-    {
-        if (!OperatingSystem.IsWindows())
-            return;
-
-        string directory = System.IO.Directory.CreateTempSubdirectory("rove-openers-").FullName;
-        try
-        {
-            string present = In(directory, "opener.exe");
-            System.IO.File.WriteAllText(present, string.Empty);
-
-            Assert.True(FileOpener.IsRunnable(present));
-            Assert.False(FileOpener.IsRunnable(In(directory, "missing.exe")));
         }
         finally
         {
@@ -203,8 +179,6 @@ public class FileOpenerTests
     [Fact]
     public void AnElfFileWithAnExecuteBitIsANativeExecutable()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using TempDir tmp = new();
 
         Assert.True(FileOpener.IsNativeExecutable(Write(tmp, "Rove", ElfHead, Runnable)));
@@ -213,8 +187,6 @@ public class FileOpenerTests
     [Fact]
     public void AnElfFileWithoutAnExecuteBitIsNot()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using TempDir tmp = new();
 
         Assert.False(FileOpener.IsNativeExecutable(Write(tmp, "Rove", ElfHead, NotRunnable)));
@@ -223,8 +195,6 @@ public class FileOpenerTests
     [Fact]
     public void AnExecutableScriptIsLeftToTheOpener()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using TempDir tmp = new();
         byte[] script = System.Text.Encoding.ASCII.GetBytes("#!/bin/sh\necho hi\n");
 
@@ -234,8 +204,6 @@ public class FileOpenerTests
     [Fact]
     public void ATinyFileAndAFolderAreNotNativeExecutables()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using TempDir tmp = new();
 
         Assert.False(FileOpener.IsNativeExecutable(Write(tmp, "tiny", [0x7F, (byte)'E'], Runnable)));

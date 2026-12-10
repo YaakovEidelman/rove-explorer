@@ -14,7 +14,7 @@ public readonly record struct ArchivePath(string Archive, string Entry)
         get
         {
             if (Entry.Length == 0)
-                return Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(Archive)));
+                return Path.GetFileName(Path.TrimEndingDirectorySeparator(Archive));
             int cut = Entry.LastIndexOf('/');
             return cut < 0 ? Entry : Entry[(cut + 1)..];
         }
@@ -33,7 +33,7 @@ public readonly record struct ArchivePath(string Archive, string Entry)
 
     public string PathOf(string entryName)
     {
-        string archive = LongPath.Display(Archive);
+        string archive = Archive;
         string trimmed = Trim(entryName);
         return trimmed.Length == 0
             ? archive
@@ -48,7 +48,7 @@ public readonly record struct ArchivePath(string Archive, string Entry)
     public static bool TryParse(string? path, out ArchivePath location)
     {
         location = default;
-        string display = LongPath.Display(path ?? string.Empty);
+        string display = (path ?? string.Empty);
 
         int bestEnd = -1;
         foreach (string extension in ArchiveService.Extensions)
@@ -76,7 +76,7 @@ public readonly record struct ArchivePath(string Archive, string Entry)
 
             int end = found + extension.Length;
             if ((end == display.Length || IsSeparator(display[end]))
-                && File.Exists(LongPath.ForIo(display[..end])))
+                && File.Exists(display[..end]))
             {
                 return end;
             }

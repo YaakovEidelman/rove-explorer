@@ -9,8 +9,6 @@ On Linux, Rove can become the system default for two separate things:
   (Chrome downloads, most file-open buttons) and plain `xdg-open` on a
   directory use to decide which file manager to launch.
 
-Windows has nothing like either; it is not touched by any of this document.
-
 Three pieces make this work:
 
 - `rove-portal`, a small headless program that speaks the

@@ -7,8 +7,7 @@ public partial class ContentViewModel
 {
     private void ToggleExecutable()
     {
-        if (OperatingSystem.IsWindows() || RefusedInArchive("Changing permissions")
-            || RefusedInAdminView("Changing permissions"))
+        if (RefusedInArchive("Changing permissions") || RefusedInAdminView("Changing permissions"))
             return;
 
         List<ListViewItem> files = [.. Targets().Where(t => !t.Item.IsDirectory)];
@@ -33,11 +32,9 @@ public partial class ContentViewModel
 
     private static bool IsExecutable(string path)
     {
-        if (OperatingSystem.IsWindows())
-            return false;
         try
         {
-            return UnixAccess.IsExecutable(File.GetUnixFileMode(LongPath.ForIo(path)));
+            return UnixAccess.IsExecutable(File.GetUnixFileMode(path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

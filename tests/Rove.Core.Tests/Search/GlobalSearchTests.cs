@@ -65,9 +65,6 @@ public class GlobalSearchTests
     [Fact]
     public async Task InaccessibleSubdirectory_SkipsItButFindsSiblingMatches()
     {
-        if (OperatingSystem.IsWindows())
-            return;
-
         using TempDir tmp = new();
         string blocked = tmp.Dir("blocked");
         tmp.File("blocked/match-hidden.txt");

@@ -46,9 +46,7 @@ public static class PathCompletion
     }
 
     private static bool SameCharacter(char a, char b) =>
-        OperatingSystem.IsWindows()
-            ? char.ToUpperInvariant(a) == char.ToUpperInvariant(b)
-            : a == b;
+        a == b;
 
     private static int LastSeparator(string text) =>
         text.LastIndexOfAny([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar]);

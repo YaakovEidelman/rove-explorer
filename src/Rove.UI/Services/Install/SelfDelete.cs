@@ -15,11 +15,8 @@ internal static class SelfDelete
         try
         {
             int seconds = (int)_grace.TotalSeconds;
-            ProcessStartInfo start = OperatingSystem.IsWindows()
-                ? new ProcessStartInfo("cmd.exe",
-                    $"/c ping -n {seconds + 2} 127.0.0.1 > nul & rmdir /s /q \"{folder}\"")
-                : new ProcessStartInfo("/bin/sh",
-                    $"-c \"sleep {seconds}; rm -rf {ShellQuote(folder)}\"");
+            ProcessStartInfo start = new("/bin/sh",
+                $"-c \"sleep {seconds}; rm -rf {ShellQuote(folder)}\"");
 
             start.UseShellExecute = false;
             start.CreateNoWindow = true;

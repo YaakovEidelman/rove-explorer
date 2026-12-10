@@ -2,13 +2,9 @@ namespace Rove.Core.Services;
 
 public static class PathCompare
 {
-    private static readonly StringComparison _comparisonType = OperatingSystem.IsWindows()
-        ? StringComparison.OrdinalIgnoreCase
-        : StringComparison.Ordinal;
+    private static readonly StringComparison _comparisonType = StringComparison.Ordinal;
 
-    private static readonly StringComparer _comparer = OperatingSystem.IsWindows()
-        ? StringComparer.OrdinalIgnoreCase
-        : StringComparer.Ordinal;
+    private static readonly StringComparer _comparer = StringComparer.Ordinal;
 
     public static StringComparison Comparison => _comparisonType;
 
@@ -16,7 +12,7 @@ public static class PathCompare
 
     public static bool PathMatches(string value, string compare)
     {
-        return LongPath.Display(value).Equals(LongPath.Display(compare), _comparisonType);
+        return value.Equals(compare, _comparisonType);
     }
 
     public static string DefaultStartDirectory()
@@ -29,11 +25,6 @@ public static class PathCompare
 
     public static string OSRootPath()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            string? root = Path.GetPathRoot(Environment.SystemDirectory);
-            return string.IsNullOrWhiteSpace(root) ? @"C:\" : root;
-        }
         return "/";
     }
 }

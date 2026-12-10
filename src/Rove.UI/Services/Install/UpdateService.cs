@@ -1,8 +1,8 @@
+using System.IO.Compression;
 using Rove.Core.Services;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Formats.Tar;
-using System.IO.Compression;
 
 namespace Rove.UI.Services;
 
@@ -70,8 +70,7 @@ public sealed class UpdateService
         _busy = true;
         try
         {
-            string assetName = OperatingSystem.IsWindows() ? "rove-win-x64.zip" : "rove-linux-x64.tar.gz";
-            if (release.AssetNamed(assetName) is not { } asset)
+            if (release.AssetNamed("rove-linux-x64.tar.gz") is not { } asset)
             {
                 ErrorRaised?.Invoke("The latest release has no build for this platform.");
                 return;
@@ -84,19 +83,17 @@ public sealed class UpdateService
             await DownloadAsync(asset.BrowserDownloadUrl, archive, progress, ct).ConfigureAwait(false);
 
             string extracted = Path.Combine(staging, "extracted");
-            Extract(archive, extracted, assetName);
+            Extract(archive, extracted);
 
-            string executableName = OperatingSystem.IsWindows() ? "Rove.exe" : "Rove";
-            string executable = Path.Combine(extracted, executableName);
+            string executable = Path.Combine(extracted, "Rove");
             if (!File.Exists(executable))
-                executable = Path.Combine(extracted, "rove", executableName);
+                executable = Path.Combine(extracted, "rove", "Rove");
             if (!File.Exists(executable))
             {
                 ErrorRaised?.Invoke("The downloaded build did not contain Rove.");
                 return;
             }
-            if (!OperatingSystem.IsWindows())
-                MakeExecutable(executable);
+            MakeExecutable(executable);
 
             ProcessStartInfo startInfo = new(executable, "--install") { UseShellExecute = false };
             using Process? installer = Process.Start(startInfo);
@@ -138,20 +135,14 @@ public sealed class UpdateService
         }
     }
 
-    private static void Extract(string archive, string destination, string assetName)
+    private static void Extract(string archive, string destination)
     {
         Directory.CreateDirectory(destination);
-        if (assetName.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-        {
-            ZipFile.ExtractToDirectory(archive, destination, overwriteFiles: true);
-            return;
-        }
         using FileStream fileStream = File.OpenRead(archive);
         using GZipStream gzip = new(fileStream, CompressionMode.Decompress);
         TarFile.ExtractToDirectory(gzip, destination, overwriteFiles: true);
     }
 
-    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     private static void MakeExecutable(string path) =>
         File.SetUnixFileMode(path,
             UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute

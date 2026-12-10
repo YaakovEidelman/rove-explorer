@@ -171,13 +171,13 @@ public class CompressTests
     {
         using TempDir tmp = new();
         string deep = tmp.DeepDir();
-        File.WriteAllText(LongPath.ForIo(Path.Combine(deep, "buried.txt")), "down here");
+        File.WriteAllText(Path.Combine(deep, "buried.txt"), "down here");
 
         CommandResult<OpResult[]> result = _actions.CompressItems(
             new([Path.Combine(deep, "buried.txt")], deep));
 
         Assert.True(result.IsOk);
-        using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(Path.Combine(deep, "buried.zip")));
+        using ZipArchive zip = ZipFile.OpenRead(Path.Combine(deep, "buried.zip"));
         Assert.Equal(["buried.txt"], zip.Entries.Select(e => e.FullName));
     }
 

@@ -19,7 +19,7 @@ public record FolderItem(
 
         return new FolderItem(
             info.Name,
-            LongPath.Display(info.FullName),
+            info.FullName,
             info.Attributes,
             info.LastWriteTime,
             isDirectory,
@@ -30,7 +30,7 @@ public record FolderItem(
 
     public static FolderItem FromPath(string path)
     {
-        string io = LongPath.ForIo(path);
+        string io = path;
         FileSystemInfo info = Directory.Exists(io)
             ? new DirectoryInfo(io)
             : new FileInfo(io);

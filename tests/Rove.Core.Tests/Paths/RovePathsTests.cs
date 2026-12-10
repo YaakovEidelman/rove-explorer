@@ -31,10 +31,8 @@ public class RovePathsTests
     }
 
     [Fact]
-    public void ConfigDirectoryFollowsXdgConfigHomeOffWindows()
+    public void ConfigDirectoryFollowsXdgConfigHome()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         string? original = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
         string chosen = Path.Combine(Path.GetTempPath(), "rove-xdg-test-config");
         try
@@ -49,10 +47,8 @@ public class RovePathsTests
     }
 
     [Fact]
-    public void StateDirectoryFollowsXdgStateHomeOffWindows()
+    public void StateDirectoryFollowsXdgStateHome()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         string? original = Environment.GetEnvironmentVariable("XDG_STATE_HOME");
         string chosen = Path.Combine(Path.GetTempPath(), "rove-xdg-test-state");
         try

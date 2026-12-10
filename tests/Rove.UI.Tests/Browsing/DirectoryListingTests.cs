@@ -8,7 +8,7 @@ namespace Rove.UI.Tests;
 
 public class DirectoryListingTests
 {
-    private static readonly string _root = OperatingSystem.IsWindows() ? @"C:\test" : "/test";
+    private static readonly string _root = "/test";
 
     private static string At(string name) => Path.Combine(_root, name);
 

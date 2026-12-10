@@ -12,7 +12,7 @@ public partial class Actions
 
         try
         {
-            DirectoryInfo dirInfo = new(LongPath.ForIo(args.Path));
+            DirectoryInfo dirInfo = new(args.Path);
             IEnumerable<FileSystemInfo> raw = dirInfo.EnumerateFileSystemInfos();
             FolderItem[] items = [.. FolderItem.From(raw)];
             return CommandResult<FolderItem[]>.Ok(items);
@@ -82,7 +82,7 @@ public partial class Actions
     {
         try
         {
-            DirectoryInfo? parent = Directory.GetParent(LongPath.ForIo(path));
+            DirectoryInfo? parent = Directory.GetParent(path);
             if (parent is null)
                 return CommandResult<FolderItem?>.Ok(null);
             return CommandResult<FolderItem?>.Ok(FolderItem.From(parent));
@@ -98,7 +98,7 @@ public partial class Actions
         if (PathResolver.Resolve(args.Input, args.CurrentDirectory) is not { } path)
             return CommandResult<FolderItem?>.Fail("invalid_path", $"That is not a path: {args.Input}");
 
-        string io = LongPath.ForIo(path);
+        string io = path;
         try
         {
             if (Directory.Exists(io))

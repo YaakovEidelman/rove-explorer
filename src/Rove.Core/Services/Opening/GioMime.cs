@@ -8,7 +8,7 @@ public static class GioMime
     private static readonly TimeSpan _patience = TimeSpan.FromSeconds(3);
 
     public static string? ContentType(string path) =>
-        ParseContentType(Run("info", "-a", "standard::content-type", LongPath.Display(path)));
+        ParseContentType(Run("info", "-a", "standard::content-type", path));
 
     public static string[] AppIds(string contentType) => ParseAppIds(Run("mime", contentType));
 

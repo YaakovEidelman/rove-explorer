@@ -14,7 +14,7 @@ public static class PathBreadcrumb
             return Of(path ?? string.Empty);
         }
 
-        string display = LongPath.Display(path).Trim();
+        string display = path.Trim();
         if (PathCompare.PathMatches(fold.Root, display))
             return [new(fold.Label, fold.Root, IsLast: true)];
 
@@ -30,7 +30,7 @@ public static class PathBreadcrumb
 
     public static PathCrumb[] Of(string path)
     {
-        string display = LongPath.Display(path ?? string.Empty).Trim();
+        string display = (path ?? string.Empty).Trim();
         if (display.Length == 0)
             return [];
 

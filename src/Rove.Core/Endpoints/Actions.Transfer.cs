@@ -18,7 +18,7 @@ public partial class Actions
         MoveItemsArgs args, IProgress<FileOpProgress>? progress, CancellationToken ct
     ) => RunBatch("Moving", args.Paths, progress, ct,
             (source, ticker, index) => MoveOne(source, args.TargetDirectory, args.Overwrite, ticker, index, ct),
-            () => Directory.Exists(LongPath.ForIo(args.TargetDirectory))
+            () => Directory.Exists(args.TargetDirectory)
                 ? null
                 : CommandResult<OpResult[]>.Fail("not_found", $"Target directory does not exist: {args.TargetDirectory}"));
 
@@ -26,10 +26,10 @@ public partial class Actions
         string sourcePath, string targetDir, bool overwrite, ProgressTicker ticker, int index, CancellationToken ct
     )
     {
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(sourcePath)));
-        string destPath = Path.Combine(LongPath.Display(targetDir), name);
-        string source = LongPath.ForIo(sourcePath);
-        string dest = LongPath.ForIo(destPath);
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath));
+        string destPath = Path.Combine(targetDir, name);
+        string source = sourcePath;
+        string dest = destPath;
 
         if (PathCompare.PathMatches(Path.GetFullPath(source), Path.GetFullPath(dest)))
             return OpResult.Success(sourcePath, null);
@@ -100,7 +100,7 @@ public partial class Actions
         CopyItemsArgs args, IProgress<FileOpProgress>? progress, CancellationToken ct
     ) => RunBatch("Copying", args.Paths, progress, ct,
             (source, ticker, index) => CopyOne(source, args.TargetDirectory, args.Overwrite, ticker, index, ct),
-            () => Directory.Exists(LongPath.ForIo(args.TargetDirectory))
+            () => Directory.Exists(args.TargetDirectory)
                 ? null
                 : CommandResult<OpResult[]>.Fail("not_found", $"Target directory does not exist: {args.TargetDirectory}"));
 
@@ -108,8 +108,8 @@ public partial class Actions
         string sourcePath, string targetDir, bool overwrite, ProgressTicker ticker, int index, CancellationToken ct
     )
     {
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(sourcePath)));
-        string destPath = Path.Combine(LongPath.Display(targetDir), name);
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath));
+        string destPath = Path.Combine(targetDir, name);
         return CopyToDest(sourcePath, destPath, overwrite, ticker, index, ct);
     }
 
@@ -129,7 +129,7 @@ public partial class Actions
 
     private static OpResult DuplicateOne(string sourcePath, ProgressTicker ticker, int index, CancellationToken ct)
     {
-        string source = LongPath.ForIo(sourcePath);
+        string source = sourcePath;
         if (!Exists(source))
             return OpResult.Failure(sourcePath, "not_found", $"No such item: {sourcePath}");
 
@@ -139,15 +139,15 @@ public partial class Actions
 
     private static string UniqueDuplicateName(string sourcePath)
     {
-        string display = LongPath.Display(sourcePath);
+        string display = sourcePath;
         string? dir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(display));
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(display));
-        bool isDir = Directory.Exists(LongPath.ForIo(sourcePath));
+        bool isDir = Directory.Exists(sourcePath);
         string stem = isDir ? name : Path.GetFileNameWithoutExtension(name);
         string ext = isDir ? "" : Path.GetExtension(name);
 
         string candidate = $"{stem} (copy){ext}";
-        for (int n = 2; Exists(LongPath.ForIo(Path.Combine(dir ?? "", candidate))); n++)
+        for (int n = 2; Exists(Path.Combine(dir ?? "", candidate)); n++)
             candidate = $"{stem} (copy {n}){ext}";
 
         return Path.Combine(dir ?? "", candidate);
@@ -157,9 +157,9 @@ public partial class Actions
         string sourcePath, string destPath, bool overwrite, ProgressTicker ticker, int index, CancellationToken ct
     )
     {
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(sourcePath)));
-        string source = LongPath.ForIo(sourcePath);
-        string dest = LongPath.ForIo(destPath);
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath));
+        string source = sourcePath;
+        string dest = destPath;
 
         try
         {
@@ -225,7 +225,7 @@ public partial class Actions
         {
             ct.ThrowIfCancellationRequested();
             ticker.Report(verb, index, -1, file.Name);
-            string fileDest = LongPath.ForIo(Path.Combine(LongPath.Display(dest), file.Name));
+            string fileDest = Path.Combine(dest, file.Name);
             if (file.LinkTarget is { } fileLink)
                 File.CreateSymbolicLink(fileDest, fileLink);
             else
@@ -234,7 +234,7 @@ public partial class Actions
         foreach (DirectoryInfo sub in dir.EnumerateDirectories())
         {
             ct.ThrowIfCancellationRequested();
-            string subDest = LongPath.ForIo(Path.Combine(LongPath.Display(dest), sub.Name));
+            string subDest = Path.Combine(dest, sub.Name);
             if (sub.LinkTarget is { } dirLink)
             {
                 ticker.Report(verb, index, -1, sub.Name);

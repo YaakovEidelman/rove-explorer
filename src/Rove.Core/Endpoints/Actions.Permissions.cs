@@ -7,9 +7,7 @@ public partial class Actions
 {
     public CommandResult<string?> SetUnixMode(SetUnixModeArgs args)
     {
-        if (OperatingSystem.IsWindows())
-            return UnixOnly();
-        string path = LongPath.ForIo(args.Path);
+        string path = args.Path;
         try
         {
             if (!Exists(path))
@@ -25,7 +23,7 @@ public partial class Actions
 
     public CommandResult<string?> SetReadOnly(SetReadOnlyArgs args)
     {
-        string path = LongPath.ForIo(args.Path);
+        string path = args.Path;
         try
         {
             if (!Exists(path))
@@ -48,9 +46,7 @@ public partial class Actions
 
     private static OpResult SetExecutableOne(string displayPath, bool executable)
     {
-        if (OperatingSystem.IsWindows())
-            return OpResult.Failure(displayPath, "unsupported", UnixOnly().Message);
-        string path = LongPath.ForIo(displayPath);
+        string path = displayPath;
         try
         {
             if (Directory.Exists(path))
@@ -73,9 +69,6 @@ public partial class Actions
                 $"You can't change the permissions of {NameOf(displayPath)} — you don't own it.")
             : CommandResult<string?>.Fail("io_error", ex.Message);
 
-    private static CommandResult<string?> UnixOnly() =>
-        CommandResult<string?>.Fail("unsupported", "Windows has no Linux-style permissions.");
-
     private static string NameOf(string path) =>
-        Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(path)));
+        Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
 }

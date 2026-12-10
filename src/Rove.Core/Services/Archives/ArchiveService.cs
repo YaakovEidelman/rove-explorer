@@ -18,13 +18,13 @@ public static class ArchiveService
 
     public static bool IsArchive(string path)
     {
-        string display = LongPath.Display(path);
+        string display = path;
         return Extensions.Any(ext => display.EndsWith(ext, StringComparison.OrdinalIgnoreCase));
     }
 
     internal static Kind KindOf(string archivePath)
     {
-        string display = LongPath.Display(archivePath);
+        string display = archivePath;
         if (display.EndsWith(TarGzExtension, StringComparison.OrdinalIgnoreCase)
             || display.EndsWith(TgzExtension, StringComparison.OrdinalIgnoreCase))
             return Kind.TarGz;
@@ -33,7 +33,7 @@ public static class ArchiveService
 
     public static string? FreeDestination(string targetDirectory, string archivePath)
     {
-        string stem = Path.GetFileNameWithoutExtension(LongPath.Display(archivePath));
+        string stem = Path.GetFileNameWithoutExtension(archivePath);
         if (KindOf(archivePath) == Kind.TarGz && stem.EndsWith(".tar", StringComparison.OrdinalIgnoreCase))
             stem = stem[..^".tar".Length];
         if (stem.Length == 0)
@@ -51,23 +51,23 @@ public static class ArchiveService
     {
         if (paths.Count == 1)
         {
-            string only = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(paths[0])));
+            string only = Path.GetFileName(Path.TrimEndingDirectorySeparator(paths[0]));
             if (only.Length > 0)
-                return Directory.Exists(LongPath.ForIo(paths[0])) ? only : Path.GetFileNameWithoutExtension(only);
+                return Directory.Exists(paths[0]) ? only : Path.GetFileNameWithoutExtension(only);
         }
 
-        string folder = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(targetDirectory)));
+        string folder = Path.GetFileName(Path.TrimEndingDirectorySeparator(targetDirectory));
         return folder.Length > 0 ? folder : "archive";
     }
 
     private static string? FreeName(string targetDirectory, string stem, string extension)
     {
-        string directory = LongPath.Display(targetDirectory);
+        string directory = targetDirectory;
         for (int attempt = 0; attempt < MaxNameAttempts; attempt++)
         {
             string bare = attempt == 0 ? stem : $"{stem} ({attempt + 1})";
             string candidate = Path.Combine(directory, bare + extension);
-            string io = LongPath.ForIo(candidate);
+            string io = candidate;
             if (!File.Exists(io) && !Directory.Exists(io))
                 return candidate;
         }
@@ -76,7 +76,7 @@ public static class ArchiveService
 
     public static int CountFiles(string archivePath)
     {
-        using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(archivePath));
+        using ZipArchive zip = ZipFile.OpenRead(archivePath);
         return zip.Entries.Count(e => !IsDirectoryEntry(e));
     }
 
@@ -104,8 +104,8 @@ public static class ArchiveService
         ProgressTicker ticker, int index, CancellationToken ct
     )
     {
-        using ZipArchive zip = ZipFile.OpenRead(LongPath.ForIo(archivePath));
-        Directory.CreateDirectory(LongPath.ForIo(destination));
+        using ZipArchive zip = ZipFile.OpenRead(archivePath);
+        Directory.CreateDirectory(destination);
 
         foreach (ZipArchiveEntry entry in zip.Entries)
         {
@@ -116,15 +116,15 @@ public static class ArchiveService
 
             if (IsDirectoryEntry(entry))
             {
-                Directory.CreateDirectory(LongPath.ForIo(target));
+                Directory.CreateDirectory(target);
                 continue;
             }
 
             if (Path.GetDirectoryName(target) is { Length: > 0 } parent)
-                Directory.CreateDirectory(LongPath.ForIo(parent));
+                Directory.CreateDirectory(parent);
 
             ticker.Report(verb, index, -1, entry.Name);
-            entry.ExtractToFile(LongPath.ForIo(target), overwrite: false);
+            entry.ExtractToFile(target, overwrite: false);
         }
     }
 
@@ -133,9 +133,9 @@ public static class ArchiveService
         ProgressTicker ticker, int index, bool gzip, CancellationToken ct
     )
     {
-        Directory.CreateDirectory(LongPath.ForIo(destination));
+        Directory.CreateDirectory(destination);
 
-        using FileStream file = new(LongPath.ForIo(archivePath), FileMode.Open, FileAccess.Read, FileShare.Read);
+        using FileStream file = new(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         using Stream content = gzip ? new GZipStream(file, CompressionMode.Decompress) : file;
         using TarReader reader = new(content);
 
@@ -152,15 +152,15 @@ public static class ArchiveService
 
             if (entry.EntryType == TarEntryType.Directory)
             {
-                Directory.CreateDirectory(LongPath.ForIo(target));
+                Directory.CreateDirectory(target);
                 continue;
             }
 
             if (Path.GetDirectoryName(target) is { Length: > 0 } parent)
-                Directory.CreateDirectory(LongPath.ForIo(parent));
+                Directory.CreateDirectory(parent);
 
             ticker.Report(verb, index, -1, Path.GetFileName(entry.Name));
-            entry.ExtractToFile(LongPath.ForIo(target), overwrite: false);
+            entry.ExtractToFile(target, overwrite: false);
         }
     }
 
@@ -180,14 +180,14 @@ public static class ArchiveService
         ProgressTicker ticker, CancellationToken ct
     )
     {
-        using FileStream file = new(LongPath.ForIo(destination), FileMode.CreateNew, FileAccess.Write);
+        using FileStream file = new(destination, FileMode.CreateNew, FileAccess.Write);
         using ZipArchive zip = new(file, ZipArchiveMode.Create);
 
         for (int i = 0; i < paths.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            string source = LongPath.ForIo(paths[i]);
-            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(paths[i])));
+            string source = paths[i];
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(paths[i]));
             if (name.Length == 0)
                 continue;
 
@@ -196,7 +196,7 @@ public static class ArchiveService
             else if (File.Exists(source))
                 AddFile(zip, source, name, verb, ticker, i, ct);
             else
-                throw new FileNotFoundException($"No such item: {LongPath.Display(paths[i])}", source);
+                throw new FileNotFoundException($"No such item: {paths[i]}", source);
         }
     }
 
@@ -250,15 +250,15 @@ public static class ArchiveService
         ProgressTicker ticker, CancellationToken ct
     )
     {
-        using FileStream file = new(LongPath.ForIo(destination), FileMode.CreateNew, FileAccess.Write);
+        using FileStream file = new(destination, FileMode.CreateNew, FileAccess.Write);
         using GZipStream gzip = new(file, CompressionLevel.Optimal);
         using TarWriter writer = new(gzip);
 
         for (int i = 0; i < paths.Count; i++)
         {
             ct.ThrowIfCancellationRequested();
-            string source = LongPath.ForIo(paths[i]);
-            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(paths[i])));
+            string source = paths[i];
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(paths[i]));
             if (name.Length == 0)
                 continue;
 
@@ -267,7 +267,7 @@ public static class ArchiveService
             else if (File.Exists(source))
                 AddFileTar(writer, source, name, verb, ticker, i, ct);
             else
-                throw new FileNotFoundException($"No such item: {LongPath.Display(paths[i])}", source);
+                throw new FileNotFoundException($"No such item: {paths[i]}", source);
         }
     }
 
@@ -315,7 +315,7 @@ public static class ArchiveService
             .Replace('/', Path.DirectorySeparatorChar)
             .Replace('\\', Path.DirectorySeparatorChar);
 
-        string root = Path.GetFullPath(LongPath.Display(destination));
+        string root = Path.GetFullPath(destination);
         string full;
         try
         {

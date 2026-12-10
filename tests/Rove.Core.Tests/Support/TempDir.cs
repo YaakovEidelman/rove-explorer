@@ -34,12 +34,12 @@ public sealed class TempDir : IDisposable
         .Replace('\\', System.IO.Path.DirectorySeparatorChar)
         .Replace('/', System.IO.Path.DirectorySeparatorChar);
 
-    public string DeepDir(int minLength = LongPath.WindowsMaxPath + 40)
+    public string DeepDir(int minLength = 300)
     {
         string p = Path;
         while (p.Length < minLength)
             p = System.IO.Path.Combine(p, new string('d', 40));
-        Directory.CreateDirectory(LongPath.ForIo(p));
+        Directory.CreateDirectory(p);
         return p;
     }
 
@@ -47,7 +47,7 @@ public sealed class TempDir : IDisposable
     {
         try
         {
-            Directory.Delete(LongPath.ForIo(Path), recursive: true);
+            Directory.Delete(Path, recursive: true);
         }
         catch
         {

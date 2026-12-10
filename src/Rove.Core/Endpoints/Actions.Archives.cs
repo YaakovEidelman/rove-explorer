@@ -18,7 +18,7 @@ public partial class Actions
         ExtractArchivesArgs args, IProgress<FileOpProgress>? progress, CancellationToken ct
     ) => RunBatch("Extracting", args.Paths, progress, ct,
             (source, ticker, index) => ExtractOne(source, args.TargetDirectory, ticker, index, ct),
-            () => Directory.Exists(LongPath.ForIo(args.TargetDirectory))
+            () => Directory.Exists(args.TargetDirectory)
                 ? null
                 : CommandResult<OpResult[]>.Fail("not_found", $"Target directory does not exist: {args.TargetDirectory}"));
 
@@ -26,8 +26,8 @@ public partial class Actions
         string archivePath, string targetDir, ProgressTicker ticker, int index, CancellationToken ct
     )
     {
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(archivePath)));
-        string source = LongPath.ForIo(archivePath);
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(archivePath));
+        string source = archivePath;
 
         if (!File.Exists(source))
             return OpResult.Failure(archivePath, "not_found", $"No such file: {archivePath}");
@@ -40,31 +40,31 @@ public partial class Actions
         {
             ct.ThrowIfCancellationRequested();
             ArchiveService.Extract(archivePath, destination, "Extracting", ticker, index, ct);
-            return OpResult.Success(archivePath, FolderItem.From(new DirectoryInfo(LongPath.ForIo(destination))));
+            return OpResult.Success(archivePath, FolderItem.From(new DirectoryInfo(destination)));
         }
         catch (OperationCanceledException)
         {
-            TryDeleteTree(LongPath.ForIo(destination));
+            TryDeleteTree(destination);
             return OpResult.Failure(archivePath, "cancelled", $"{name} was cancelled.");
         }
         catch (InvalidDataException)
         {
-            TryDeleteTree(LongPath.ForIo(destination));
+            TryDeleteTree(destination);
             return OpResult.Failure(archivePath, "bad_archive", $"{name} is damaged, or is not really an archive.");
         }
         catch (UnauthorizedAccessException)
         {
-            TryDeleteTree(LongPath.ForIo(destination));
+            TryDeleteTree(destination);
             return OpResult.Failure(archivePath, "permission_denied", $"Access denied while unpacking {name}.");
         }
         catch (PathTooLongException ex)
         {
-            TryDeleteTree(LongPath.ForIo(destination));
+            TryDeleteTree(destination);
             return OpResult.Failure(archivePath, "path_too_long", ex.Message);
         }
         catch (IOException ex)
         {
-            TryDeleteTree(LongPath.ForIo(destination));
+            TryDeleteTree(destination);
             return OpResult.Failure(archivePath, "io_error", ex.Message);
         }
     }
@@ -84,7 +84,7 @@ public partial class Actions
     {
         if (args.Paths.Length == 0)
             return CommandResult<OpResult[]>.Fail("nothing_to_do", "There is nothing here to compress.");
-        if (!Directory.Exists(LongPath.ForIo(args.TargetDirectory)))
+        if (!Directory.Exists(args.TargetDirectory))
             return CommandResult<OpResult[]>.Fail("not_found", $"Target directory does not exist: {args.TargetDirectory}");
 
         string stem = ArchiveService.ArchiveStem(args.Paths, args.TargetDirectory);
@@ -102,7 +102,7 @@ public partial class Actions
             ArchiveService.Compress(args.Paths, destination, "Compressing", ticker, ct);
             ticker.Report("Compressing", args.Paths.Length, args.Paths.Length, "", important: true);
             return Summarize([OpResult.Success(
-                destination, FolderItem.From(new FileInfo(LongPath.ForIo(destination))))]);
+                destination, FolderItem.From(new FileInfo(destination)))]);
         }
         catch (OperationCanceledException)
         {

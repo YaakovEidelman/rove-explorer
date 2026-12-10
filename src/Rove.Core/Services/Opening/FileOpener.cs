@@ -38,31 +38,25 @@ public static class FileOpener
     public static string? Start(string path, out Opener? opener)
     {
         opener = null;
-        if (OperatingSystem.IsWindows())
-            return StartWindows(path);
-
         if (IsNativeExecutable(path))
-            return Run(LongPath.Display(path), [], Path.GetDirectoryName(LongPath.Display(path)), out opener);
+            return Run(path, [], Path.GetDirectoryName(path), out opener);
 
         if (FindOpener(Environment.GetEnvironmentVariable("PATH"), IsRunnable) is not { } found)
             return "There is no program on this system for opening files. Installing xdg-utils gives Rove one.";
 
         string[] arguments = found.First is { Length: > 0 } first
-            ? [first, LongPath.Display(path)]
-            : [LongPath.Display(path)];
+            ? [first, path]
+            : [path];
         return Run(found.Path, arguments, null, out opener);
     }
 
     public static string? StartWith(string desktopFile, string path, out Opener? opener)
     {
         opener = null;
-        if (OperatingSystem.IsWindows())
-            return "Windows asks which app to use on its own.";
-
         if (FindProgram(Environment.GetEnvironmentVariable("PATH"), "gio", IsRunnable) is not { } gio)
             return "Opening a file with a chosen app needs gio, which comes with glib.";
 
-        return Run(gio, ["launch", desktopFile, LongPath.Display(path)], null, out opener);
+        return Run(gio, ["launch", desktopFile, path], null, out opener);
     }
 
     private static string? Run(string program, string[] arguments, string? workingDirectory, out Opener? opener)
@@ -119,7 +113,7 @@ public static class FileOpener
         return Refusal(
             opener.Process.ExitCode,
             Complaint(opener.ErrorFile),
-            Path.GetFileName(LongPath.Display(path)));
+            Path.GetFileName(path));
     }
 
     private static string Complaint(string? errorFile)
@@ -198,15 +192,12 @@ public static class FileOpener
 
     internal static bool IsNativeExecutable(string path)
     {
-        if (OperatingSystem.IsWindows())
-            return false;
-
         const UnixFileMode executable =
             UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
         byte[] elf = [0x7F, (byte)'E', (byte)'L', (byte)'F'];
         try
         {
-            string real = LongPath.Display(path);
+            string real = path;
             if ((File.GetUnixFileMode(real) & executable) == 0)
                 return false;
 
@@ -227,9 +218,6 @@ public static class FileOpener
         {
             if (!File.Exists(candidate))
                 return false;
-            if (OperatingSystem.IsWindows())
-                return true;
-
             const UnixFileMode executable =
                 UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute;
             return (File.GetUnixFileMode(candidate) & executable) != 0;
@@ -237,19 +225,6 @@ public static class FileOpener
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or PlatformNotSupportedException)
         {
             return false;
-        }
-    }
-
-    private static string? StartWindows(string path)
-    {
-        try
-        {
-            using Process? started = Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
-            return null;
-        }
-        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or FileNotFoundException)
-        {
-            return ex.Message;
         }
     }
 }

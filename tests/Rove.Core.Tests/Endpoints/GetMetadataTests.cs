@@ -48,9 +48,6 @@ public class GetMetadataTests
     [Fact]
     public void DirectoryMetadata_SkipsInaccessibleSubdirButCountsSiblings()
     {
-        if (OperatingSystem.IsWindows())
-            return;
-
         using TempDir tmp = new();
         string dir = tmp.Dir("stats");
         tmp.File(@"stats\a.txt", "aa");
@@ -75,7 +72,7 @@ public class GetMetadataTests
     }
 
     [Fact]
-    public void FileMetadata_HasAUnixModeOnEveryPlatformButWindows()
+    public void FileMetadata_HasAUnixMode()
     {
         using TempDir tmp = new();
         string file = tmp.File("meta.txt", "12345");
@@ -83,7 +80,7 @@ public class GetMetadataTests
         CommandResult<ItemMetadata?> result = _actions.GetMetadata(new(file));
 
         ItemMetadata m = result.Data!;
-        Assert.Equal(OperatingSystem.IsWindows(), m.UnixMode is null);
+        Assert.NotNull(m.UnixMode);
     }
 
     [Fact]

@@ -7,7 +7,7 @@ public partial class Actions
 {
     public CommandResult<FolderItem?> RenameItem(RenameItemArgs args)
     {
-        string? parent = Path.GetDirectoryName(Path.GetFullPath(LongPath.Display(args.Path)));
+        string? parent = Path.GetDirectoryName(Path.GetFullPath(args.Path));
         if (parent is null)
             return CommandResult<FolderItem?>.Fail("invalid_path", "Cannot rename a root directory.");
 
@@ -15,9 +15,9 @@ public partial class Actions
         if (newPath is null)
             return CommandResult<FolderItem?>.Fail(reason!, $"Invalid name: {args.NewName}");
 
-        string source = LongPath.ForIo(args.Path);
-        string target = LongPath.ForIo(newPath);
-        bool onlyCaseChanged = PathCompare.PathMatches(newPath, Path.GetFullPath(LongPath.Display(args.Path)));
+        string source = args.Path;
+        string target = newPath;
+        bool onlyCaseChanged = PathCompare.PathMatches(newPath, Path.GetFullPath(args.Path));
         try
         {
             if (Directory.Exists(source))
@@ -56,7 +56,7 @@ public partial class Actions
         if (path is null)
             return CommandResult<FolderItem?>.Fail(reason!, $"Invalid name: {args.Name}");
 
-        string io = LongPath.ForIo(path);
+        string io = path;
         try
         {
             if (Exists(io))

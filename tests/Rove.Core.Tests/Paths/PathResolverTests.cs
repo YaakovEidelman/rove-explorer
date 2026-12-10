@@ -85,7 +85,7 @@ public class PathResolverTests
         Environment.SetEnvironmentVariable("ROVE_TEST_DIR", tmp.Path);
         try
         {
-            string written = OperatingSystem.IsWindows() ? "%ROVE_TEST_DIR%" : "$ROVE_TEST_DIR";
+            string written = "$ROVE_TEST_DIR";
 
             string? resolved = PathResolver.Resolve(written, Directory.GetCurrentDirectory());
 

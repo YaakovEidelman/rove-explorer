@@ -236,7 +236,7 @@ public partial class BookmarksViewModel : ViewModelBase
             return;
         }
 
-        string io = LongPath.ForIo(path);
+        string io = path;
         bool isDirectory = Directory.Exists(io);
         if (!isDirectory && !File.Exists(io))
         {
@@ -244,9 +244,9 @@ public partial class BookmarksViewModel : ViewModelBase
             return;
         }
 
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(path)));
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
         if (name.Length == 0)
-            name = LongPath.Display(path);
+            name = path;
 
         InAddBookmark = false;
         Completions.Close();

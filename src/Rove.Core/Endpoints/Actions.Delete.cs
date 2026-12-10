@@ -43,7 +43,7 @@ public partial class Actions
 
     private static OpResult DeleteOnePermanent(string itemPath, CancellationToken ct)
     {
-        string path = LongPath.ForIo(itemPath);
+        string path = itemPath;
         try
         {
             ct.ThrowIfCancellationRequested();
@@ -85,23 +85,20 @@ public partial class Actions
         CancellationToken ct = default
     )
     {
-        string[] present = [.. args.Paths.Where(p => Exists(LongPath.ForIo(p)))];
+        string[] present = [.. args.Paths.Where(p => Exists(p))];
         if (present.Length == 0)
             return Task.FromResult(CommandResult<OpResult[]>.Ok(
                 [.. args.Paths.Select(p => OpResult.Success(p))]));
 
-        bool toTrash = TrashService.IsSupported
-            && !present.Any(LongPath.NeedsExtendedForm);
-
-        return toTrash
+        return TrashService.IsSupported
             ? DeleteItemsAsync(new(present), progress, ct)
             : DeleteItemsPermanentAsync(new(present), progress, ct);
     }
 
     public CommandResult<string?> DeleteIfEmpty(DeleteIfEmptyArgs args)
     {
-        string path = LongPath.ForIo(args.Path);
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(args.Path)));
+        string path = args.Path;
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(args.Path));
         try
         {
             if (Directory.Exists(path))

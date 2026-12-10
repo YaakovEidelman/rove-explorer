@@ -12,7 +12,7 @@ public partial class Actions
 
     public CommandResult<ItemMetadata?> GetMetadata(GetMetadataArgs args, CancellationToken ct = default)
     {
-        string path = LongPath.ForIo(args.Path);
+        string path = args.Path;
         try
         {
             bool isDirectory = Directory.Exists(path);
@@ -35,7 +35,7 @@ public partial class Actions
             FileOwnership ownership = FileOwnership.Read(info);
             ItemMetadata meta = new(
                 Name: info.Name,
-                FullPath: LongPath.Display(info.FullName),
+                FullPath: info.FullName,
                 IsDirectory: isDirectory,
                 Extension: info is FileInfo fi ? fi.Extension : string.Empty,
                 SizeBytes: info is FileInfo f ? f.Length : totalSize,
@@ -48,7 +48,7 @@ public partial class Actions
                 IsSystem: info.Attributes.HasFlag(FileAttributes.System),
                 IsReparsePoint: info.Attributes.HasFlag(FileAttributes.ReparsePoint),
                 LinkTarget: info.LinkTarget,
-                UnixMode: OperatingSystem.IsWindows() ? null : info.UnixFileMode,
+                UnixMode: info.UnixFileMode,
                 Owner: ownership.Owner,
                 Group: ownership.Group,
                 FileCount: fileCount,

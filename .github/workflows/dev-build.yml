@@ -44,5 +44,4 @@ jobs:
             --notes "Version \`$VERSION\` — \`main\` @ \`${GITHUB_SHA:0:7}\`, $(date -u '+%Y-%m-%d %H:%M UTC').
 
           Unpack it and run Rove. It installs itself the first time, and a newer build replaces the installed one when you run it. See \`docs/installing.md\`." \
-            dist/rove-win-x64.zip \
             dist/rove-linux-x64.tar.gz

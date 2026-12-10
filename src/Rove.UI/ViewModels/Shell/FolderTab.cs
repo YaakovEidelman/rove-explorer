@@ -74,7 +74,7 @@ public sealed partial class FolderTab : ObservableObject, IDisposable
 
     private static string NameOf(string directory)
     {
-        string display = LongPath.Display(directory ?? string.Empty);
+        string display = (directory ?? string.Empty);
         if (display.Length == 0)
             return "Rove";
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(display));

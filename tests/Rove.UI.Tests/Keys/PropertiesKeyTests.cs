@@ -11,8 +11,7 @@ public class PropertiesKeyTests : HeadlessTest
     {
         string script = Path.Combine(root, "run.sh");
         File.WriteAllText(script, "echo hi");
-        if (!OperatingSystem.IsWindows())
-            File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
+        File.SetUnixFileMode(script, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead);
     }
 
     [Fact]
@@ -36,8 +35,6 @@ public class PropertiesKeyTests : HeadlessTest
     [Fact]
     public Task LChangesOwnerAccessOnDisk() => OnUiThread(() =>
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using WindowHarness harness = WindowHarness.Open(FillWithScript);
         string script = Path.Combine(harness.Root, "run.sh");
         harness.Highlight("run.sh");
@@ -53,8 +50,6 @@ public class PropertiesKeyTests : HeadlessTest
     [Fact]
     public Task TheRunAsProgramSwitchSetsTheExecuteBit() => OnUiThread(() =>
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using WindowHarness harness = WindowHarness.Open(FillWithScript);
         string script = Path.Combine(harness.Root, "run.sh");
         harness.Highlight("run.sh");
@@ -73,8 +68,6 @@ public class PropertiesKeyTests : HeadlessTest
     [Fact]
     public Task ToggleExecutableFromThePaletteFlipsTheFile() => OnUiThread(() =>
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using WindowHarness harness = WindowHarness.Open(FillWithScript);
         string script = Path.Combine(harness.Root, "run.sh");
         harness.Highlight("run.sh");

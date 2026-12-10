@@ -11,8 +11,6 @@ public class PermissionsTests
     [Fact]
     public void SetUnixModeChangesTheMode()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using TempDir tmp = new();
         string file = tmp.File("a.txt", "x");
         UnixFileMode wanted = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -26,8 +24,6 @@ public class PermissionsTests
     [Fact]
     public void SetExecutableTogglesTheExecuteBitsAndSkipsFolders()
     {
-        if (OperatingSystem.IsWindows())
-            return;
         using TempDir tmp = new();
         string script = tmp.File("run.sh", "echo hi");
         string folder = tmp.Dir("folder");

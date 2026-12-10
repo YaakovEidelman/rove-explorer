@@ -1,6 +1,6 @@
 # TODO — Linux file picker portal
 
-Linux only, none of this touches Windows. Each numbered item is one commit.
+Linux only. Each numbered item is one commit.
 Delete an item once it's built and proven working. When the list is empty,
 delete this whole file.
 

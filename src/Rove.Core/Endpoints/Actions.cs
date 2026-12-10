@@ -30,7 +30,7 @@ public partial class Actions
 
         for (int i = 0; i < paths.Length; i++)
         {
-            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(paths[i])));
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(paths[i]));
             if (cancelled || ct.IsCancellationRequested)
             {
                 cancelled = true;
@@ -65,7 +65,7 @@ public partial class Actions
     {
         try
         {
-            File.Delete(LongPath.ForIo(path));
+            File.Delete(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

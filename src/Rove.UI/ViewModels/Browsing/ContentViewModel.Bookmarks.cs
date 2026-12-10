@@ -25,8 +25,8 @@ public partial class ContentViewModel
 
     private static string FolderName(string path)
     {
-        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(LongPath.Display(path)));
-        return name.Length > 0 ? name : LongPath.Display(path);
+        string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(path));
+        return name.Length > 0 ? name : path;
     }
 
     public void GoToBookmark(Bookmark mark)
@@ -37,7 +37,7 @@ public partial class ContentViewModel
             return;
         }
 
-        string? parent = Path.GetDirectoryName(LongPath.Display(mark.Path));
+        string? parent = Path.GetDirectoryName(mark.Path);
         if (parent is not { Length: > 0 })
         {
             ErrorRaised?.Invoke($"{mark.Name} is not somewhere Rove can go.");

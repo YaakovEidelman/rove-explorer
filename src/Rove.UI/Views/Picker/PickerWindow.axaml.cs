@@ -66,8 +66,7 @@ public partial class PickerWindow : Window
 
     private static WindowIcon? LoadIcon()
     {
-        string name = OperatingSystem.IsWindows() ? "rove.ico" : "png/rove-256.png";
-        using Stream? stream = typeof(PickerWindow).Assembly.GetManifestResourceStream(name);
+        using Stream? stream = typeof(PickerWindow).Assembly.GetManifestResourceStream("png/rove-256.png");
         return stream is null ? null : new WindowIcon(stream);
     }
 

@@ -52,10 +52,6 @@ public static class DesktopInstall
             LinuxInstall.UninstallSupport(LinuxInstall.DataHome, LinuxInstall.BinDirectory);
             new FilePickerPortal().Disable();
         }
-        else if (OperatingSystem.IsWindows())
-        {
-            WindowsInstall.UninstallSupport(WindowsInstall.StartMenuDirectory, unregister: true);
-        }
 
         InstallRecord.Delete(RovePaths.InstallRecordFile);
         say(self
@@ -92,8 +88,6 @@ public static class DesktopInstall
     {
         if (OperatingSystem.IsLinux())
             LinuxInstall.RemoveInstalled(LinuxInstall.LibDirectory, LinuxInstall.BinDirectory);
-        else if (OperatingSystem.IsWindows())
-            WindowsInstall.RemoveInstalled(WindowsInstall.ProgramDirectory);
     }
 
     internal static InstallStep Decide(
@@ -134,7 +128,7 @@ public static class DesktopInstall
             ? installed.Binary
             : InstallPayload(executable) ?? executable;
 
-        InstallSupport(binary, running.Version.ToString());
+        InstallSupport(binary);
 
         BuildIdentity recorded = step == InstallStep.Repair && installed is not null
             ? installed.Identity
@@ -147,32 +141,26 @@ public static class DesktopInstall
     {
         if (OperatingSystem.IsLinux())
             return LinuxInstall.InstallPayload(LinuxInstall.LibDirectory, LinuxInstall.BinDirectory, executable);
-        if (OperatingSystem.IsWindows())
-            return WindowsInstall.InstallPayload(WindowsInstall.ProgramDirectory, executable);
         return null;
     }
 
-    private static void InstallSupport(string binary, string version)
+    private static void InstallSupport(string binary)
     {
         if (OperatingSystem.IsLinux())
             LinuxInstall.InstallSupport(LinuxInstall.DataHome, LinuxInstall.BinDirectory, binary, OpenAsset);
-        else if (OperatingSystem.IsWindows())
-            WindowsInstall.InstallSupport(WindowsInstall.StartMenuDirectory, binary, version, registerUninstall: true);
     }
 
     private static string InstalledBinary() =>
         OperatingSystem.IsLinux() ? LinuxInstall.BinaryPath(LinuxInstall.LibDirectory)
-        : OperatingSystem.IsWindows() ? WindowsInstall.BinaryPath(WindowsInstall.ProgramDirectory)
         : string.Empty;
 
     private static string[] SupportFiles() =>
         OperatingSystem.IsLinux() ? LinuxInstall.SupportFiles(LinuxInstall.DataHome, LinuxInstall.BinDirectory)
-        : OperatingSystem.IsWindows() ? WindowsInstall.SupportFiles(WindowsInstall.StartMenuDirectory)
         : [];
 
     private static bool IsEligible()
     {
-        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsLinux())
             return false;
         if (Environment.GetEnvironmentVariable(OptOutVariable) is { Length: > 0 })
             return false;

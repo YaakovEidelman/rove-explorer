@@ -143,7 +143,7 @@ public partial class ContentViewModel : ViewModelBase
 
     public string SearchRoot =>
         ArchivePath.TryParse(DirectoryListing.CurrentDir, out ArchivePath inside)
-            ? Path.GetDirectoryName(LongPath.Display(inside.Archive)) ?? DirectoryListing.CurrentDir
+            ? Path.GetDirectoryName(inside.Archive) ?? DirectoryListing.CurrentDir
             : DirectoryListing.CurrentDir;
 
     private static string Plural(int n) => n == 1 ? "" : "s";
@@ -230,7 +230,7 @@ public partial class ContentViewModel : ViewModelBase
         _registry.Register(CommandDef.CompressItemsTarGz, CompressItemsTarGz,
             canRun: () => !InArchive && !InTrash && !IsAdminView);
         _registry.Register(CommandDef.ToggleExecutable, ToggleExecutable,
-            canRun: () => !OperatingSystem.IsWindows() && !InArchive && !IsAdminView
+            canRun: () => !InArchive && !IsAdminView
                 && Targets().Any(t => !t.Item.IsDirectory));
         _registry.Register(CommandDef.ToggleBookmark, ToggleBookmark);
 
