@@ -57,7 +57,8 @@ public partial class App : Application
                 registry, core, fileClipboard, systemClipboard, iconCache, fileOperation, bookmarks, settings);
 
             string? explicitTarget = StartLocation.ExplicitTarget(desktop.Args, Directory.Exists, File.Exists);
-            tabs.Open(explicitTarget ?? PathCompare.DefaultStartDirectory());
+            string? explicitHighlight = StartLocation.ExplicitHighlight(desktop.Args, Directory.Exists, File.Exists);
+            tabs.Open(explicitTarget ?? PathCompare.DefaultStartDirectory(), explicitHighlight);
 
             PaletteViewModel palette = new(registry, settings);
             GlobalSearchViewModel globalSearch = new(registry, core, iconCache, () => tabs.Active.SearchRoot);
@@ -105,7 +106,7 @@ public partial class App : Application
     private static void OfferDefaultFilePicker(ConfirmViewModel confirm)
     {
         FilePickerPortal portal = new();
-        if (portal.Status != PortalStatus.NotInstalled || portal.HasAskedAboutDefault)
+        if (portal.Status == PortalStatus.OwnedByRove || portal.HasAskedAboutDefault)
             return;
 
         portal.MarkAskedAboutDefault();
@@ -143,11 +144,13 @@ public partial class App : Application
 
         PickerWindowViewModel main = new(
             registry, content, confirm, fileClipboard, fileOperation, picker.Directory, picker.Multiple,
-            picker.OutputFile, picker.Filters, picker.SelectedFilterIndex);
+            picker.OutputFile, picker.Filters, picker.SelectedFilterIndex,
+            saveName: picker.SaveName, saveFileNames: picker.SaveFileNames);
 
         PickerWindow window = new()
         {
             DataContext = main,
+            Title = picker.Title ?? (picker.SaveName is not null ? "Save File" : "Rove"),
         };
         ParentWindowHint.Apply(window, picker.ParentWindow);
         desktop.MainWindow = window;

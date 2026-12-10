@@ -18,6 +18,8 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
     private readonly string _outputFile;
     private readonly PickerFilter[] _filters;
     private readonly Action<int> _exit;
+    private readonly string? _suggestedName;
+    private readonly string[] _saveFileNames;
     private int _filterIndex;
 
     public ContentViewModel ContentPage { get; }
@@ -29,6 +31,18 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
 
     [ObservableProperty]
     private string _statusInfo = string.Empty;
+
+    /// <summary>The file name being saved, in save mode (an app's Save dialog).</summary>
+    [ObservableProperty]
+    private string _saveName = string.Empty;
+
+    /// <summary>Whether keys go to the file-name box rather than the file list.</summary>
+    [ObservableProperty]
+    private bool _inSaveName;
+
+    public bool IsSaveMode => _suggestedName is not null;
+
+    partial void OnInSaveNameChanged(bool value) => RefreshStatusBar();
 
     public string StatusLine =>
         StatusError.Length > 0 ? StatusError
@@ -52,7 +66,9 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
         string outputFile,
         PickerFilter[]? filters = null,
         int filterIndex = 0,
-        Action<int>? exit = null)
+        Action<int>? exit = null,
+        string? saveName = null,
+        string[]? saveFileNames = null)
     {
         _registry = registry;
         _clipboard = clipboard;
@@ -62,6 +78,10 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
         _filters = filters is { Length: > 0 } ? filters : [];
         _exit = exit ?? Environment.Exit;
         _filterIndex = _filters.Length > 0 ? Math.Clamp(filterIndex, 0, _filters.Length - 1) : 0;
+        _suggestedName = directoryMode ? null : saveName;
+        _saveFileNames = directoryMode ? saveFileNames ?? [] : [];
+        _saveName = _suggestedName ?? string.Empty;
+        _inSaveName = IsSaveMode;
         ContentPage = content;
         Confirm = confirm;
         FileOperation = fileOperation;
@@ -74,6 +94,12 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
             _registry.Register(CommandDef.PickerSelectFolder, ConfirmFolder);
         if (_filters.Length > 1)
             _registry.Register(CommandDef.PickerCycleFilter, CycleFilter);
+        if (IsSaveMode)
+        {
+            _registry.Register(CommandDef.PickerSave, Save);
+            _registry.Register(CommandDef.PickerEditName, () => InSaveName = true);
+            _registry.Register(CommandDef.PickerBrowseFiles, () => InSaveName = false);
+        }
 
         ContentPage.ErrorRaised += message => StatusError = message;
         ContentPage.InfoRaised += message => StatusInfo = message;
@@ -112,6 +138,8 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
     {
         if (Confirm.IsOpen)
             return Mode.Confirm;
+        if (InSaveName)
+            return Mode.PickerSaveName;
         if (ContentPage.DirectoryListing.InLocalSearch)
             return Mode.LocalSearch;
         if (ContentPage.Completions.IsOpen)
@@ -129,6 +157,10 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
 
     public string ModeHint => GetCurrentMode() switch
     {
+        Mode.PickerSaveName => "type a name · Enter save · Tab or Esc to the file list"
+            + (_filters.Length > 1 ? " · Ctrl+F switch type" : ""),
+        Mode.Browse when IsSaveMode =>
+            "j/k move · Enter open folder or use a file's name · Tab edit name · Ctrl+S save · Esc cancel",
         Mode.Browse => _directoryMode
             ? (_multiple
                 ? "j/k move · Enter open folder · v mark folders · Ctrl+O choose marked (or highlighted) · Esc cancel"
@@ -192,6 +224,15 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
             ContentPage.GetItem();
             return;
         }
+        if (IsSaveMode)
+        {
+            if (ContentPage.HighlightedItem is { } file)
+            {
+                SaveName = file.Item.Name;
+                Save();
+            }
+            return;
+        }
         if (!_directoryMode)
             ConfirmSelection();
     }
@@ -199,7 +240,76 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
     private void ConfirmFolder()
     {
         string[] marked = _multiple ? MarkedDirectories() : [];
-        WriteResultAndExit(marked.Length > 0 ? marked : [HighlightedFolderOrCurrent()]);
+        string[] chosen = marked.Length > 0 ? marked : [HighlightedFolderOrCurrent()];
+
+        string[] existing = [.. _saveFileNames.Where(name => File.Exists(Path.Combine(chosen[0], name)))];
+        if (existing.Length == 0)
+        {
+            WriteResultAndExit(chosen);
+            return;
+        }
+        string what = existing.Length == 1 ? $"“{existing[0]}” already exists" : $"{existing.Length} of these files already exist";
+        Confirm.Request($"{what} in {chosen[0]}. Replace {(existing.Length == 1 ? "it" : "them")}?",
+            () => WriteResultAndExit(chosen));
+    }
+
+    /// <summary>
+    /// Saves under the typed name in the folder being shown. A name may also be a path, relative
+    /// or absolute (~ for home); one that names a folder opens that folder instead. An existing
+    /// file is only replaced after asking.
+    /// </summary>
+    private void Save()
+    {
+        string typed = SaveName.Trim();
+        if (typed.Length == 0)
+        {
+            StatusError = "Type a name for the file first.";
+            InSaveName = true;
+            return;
+        }
+
+        string target;
+        try
+        {
+            target = Path.GetFullPath(ExpandHome(typed), ContentPage.DirectoryListing.CurrentDir);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            StatusError = $"“{typed}” isn't a usable file name.";
+            InSaveName = true;
+            return;
+        }
+
+        if (Directory.Exists(target))
+        {
+            SaveName = _suggestedName ?? string.Empty;
+            _ = ContentPage.SetCurrentDirectoryAsync(target);
+            return;
+        }
+
+        string? folder = Path.GetDirectoryName(target);
+        if (typed.EndsWith('/') || folder is null || !Directory.Exists(folder))
+        {
+            StatusError = $"There's no folder {folder ?? typed} to save into.";
+            InSaveName = true;
+            return;
+        }
+
+        if (File.Exists(target))
+        {
+            Confirm.Request($"“{Path.GetFileName(target)}” already exists in {folder}. Replace it?",
+                () => WriteResultAndExit([target]));
+            return;
+        }
+        WriteResultAndExit([target]);
+    }
+
+    private static string ExpandHome(string path)
+    {
+        if (path != "~" && !path.StartsWith("~/", StringComparison.Ordinal))
+            return path;
+        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        return path.Length == 1 ? home : Path.Combine(home, path[2..]);
     }
 
     private string[] MarkedDirectories() =>
@@ -235,9 +345,12 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
     private string[] Highlighted() =>
         ContentPage.HighlightedItem is { } highlighted ? [highlighted.Item.FullPath] : [];
 
+    public const string FilterLinePrefix = "#filter ";
+
     private void WriteResultAndExit(string[] paths)
     {
-        File.WriteAllLines(_outputFile, paths);
+        File.WriteAllLines(_outputFile,
+            _filters.Length > 0 ? [.. paths, $"{FilterLinePrefix}{_filterIndex}"] : paths);
         _exit(0);
     }
 

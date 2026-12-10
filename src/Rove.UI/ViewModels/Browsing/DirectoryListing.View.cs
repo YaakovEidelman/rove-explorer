@@ -1,6 +1,5 @@
 using Rove.Core.Services;
 using Rove.UI.Models;
-using System.IO.Enumeration;
 
 namespace Rove.UI.ViewModels;
 
@@ -65,7 +64,7 @@ public partial class DirectoryListing
 
     private bool MatchesSelectionFilter(ListViewItem row) =>
         row.Item.IsDirectory
-        || _selectionFilter!.Any(pattern => FileSystemName.MatchesSimpleExpression(pattern, row.Item.Name));
+        || GlobPattern.MatchesAny(_selectionFilter!, row.Item.Name);
 
     private List<ListViewItem> Filtered(IReadOnlyList<ListViewItem> shown)
     {

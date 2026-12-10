@@ -6,26 +6,11 @@ namespace Rove.Core.Services;
 [SupportedOSPlatform("linux")]
 public static class PortalInstall
 {
-    private const string PreferredSection = "[preferred]";
-
     public static string PortalFilePath(string dataHome) =>
         Path.Combine(dataHome, "xdg-desktop-portal", "portals", PortalFiles.PortalFileName);
 
     public static string ServiceFilePath(string dataHome) =>
         Path.Combine(dataHome, "dbus-1", "services", PortalFiles.ServiceFileName);
-
-    public static string ConfigPath(string configHome, string? currentDesktop = null) =>
-        Path.Combine(configHome, "xdg-desktop-portal", ConfigFileName(currentDesktop));
-
-    private static string ConfigFileName(string? currentDesktop)
-    {
-        if (string.IsNullOrEmpty(currentDesktop))
-            return "portals.conf";
-
-        int colon = currentDesktop.IndexOf(':');
-        string desktop = colon < 0 ? currentDesktop : currentDesktop[..colon];
-        return desktop.Length == 0 ? "portals.conf" : $"{desktop.ToLowerInvariant()}-portals.conf";
-    }
 
     public static void Advertise(string dataHome, string executable)
     {
@@ -37,17 +22,20 @@ public static class PortalInstall
 
     public static void Withdraw(string dataHome, string portalExecutable)
     {
-        KillRunning(portalExecutable);
+        StopRunning(portalExecutable);
         bool changed = AtomicFileWrite.TryDelete(PortalFilePath(dataHome));
         changed |= AtomicFileWrite.TryDelete(ServiceFilePath(dataHome));
         if (changed)
             SessionBus.ReloadConfig();
     }
 
-    public static PortalStatus CurrentStatus(string configPath, string statePath) =>
-        PortalInstallState.Read(statePath) is not null ? PortalStatus.OwnedByRove
-        : File.Exists(configPath) ? PortalStatus.OwnedByOther
-        : PortalStatus.NotInstalled;
+    public static PortalStatus CurrentStatus(DesktopDirs dirs, string roveName)
+    {
+        string? chooser = PortalConfig.FileChooserValue(dirs);
+        return IniKeys.FirstEntry(chooser) == roveName ? PortalStatus.OwnedByRove
+            : chooser is not null ? PortalStatus.OwnedByOther
+            : PortalStatus.NotInstalled;
+    }
 
     public static bool HasAskedAboutDefault(string askedPath) => File.Exists(askedPath);
 
@@ -65,91 +53,94 @@ public static class PortalInstall
     }
 
     public static bool Enable(
-        string dataHome, string configPath, string statePath, string executable, string preferredName,
+        DesktopDirs dirs, string statePath, string executable, string roveName,
         Action? restartDesktopPortal = null)
     {
-        Advertise(dataHome, executable);
-        bool claimed = CurrentStatus(configPath, statePath) != PortalStatus.OwnedByRove
-            && ClaimNow(configPath, statePath, preferredName);
+        Advertise(dirs.DataHome, executable);
+        bool claimed = CurrentStatus(dirs, roveName) != PortalStatus.OwnedByRove
+            && ClaimNow(dirs, statePath, roveName);
         if (claimed)
             restartDesktopPortal?.Invoke();
         return claimed;
     }
 
     public static bool Disable(
-        string dataHome, string configPath, string statePath, string portalExecutable,
+        DesktopDirs dirs, string statePath, string portalExecutable, string roveName,
         Action? restartDesktopPortal = null)
     {
-        bool reverted = RevertBackend(configPath, statePath);
-        Withdraw(dataHome, portalExecutable);
+        bool reverted = RevertBackend(dirs, statePath, roveName);
+        Withdraw(dirs.DataHome, portalExecutable);
         if (reverted)
             restartDesktopPortal?.Invoke();
         return reverted;
     }
 
-    public static bool RevertBackend(string configPath, string statePath)
+    /// <summary>
+    /// Puts the file chooser back the way Rove found it. Only Rove's own line is touched: if
+    /// something else has taken the file chooser since, it is left alone, and every other line in
+    /// the file — added before or after the claim — stays.
+    /// </summary>
+    public static bool RevertBackend(DesktopDirs dirs, string statePath, string roveName)
     {
         PortalInstallState? state = PortalInstallState.Read(statePath);
         if (state is null)
             return false;
 
-        string target = state.ConfigPath is { Length: > 0 } claimed ? claimed : configPath;
-
-        try
-        {
-            if (state.PriorContent is null)
-                File.Delete(target);
-            else
-            {
-                if (Path.GetDirectoryName(target) is { Length: > 0 } parent)
-                    Directory.CreateDirectory(parent);
-                File.WriteAllText(target, state.PriorContent);
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-
-        PortalInstallState.Delete(statePath);
-        return true;
+        bool reverted = state.IsWholeFileBackup
+            ? RevertWholeFile(state, dirs)
+            : RevertKey(state, roveName);
+        if (reverted)
+            PortalInstallState.Delete(statePath);
+        return reverted;
     }
 
-    private static bool ClaimNow(string configPath, string statePath, string preferredName)
+    private static bool RevertKey(PortalInstallState state, string roveName)
     {
-        string? prior = ReadIfPresent(configPath);
-        return PortalInstallState.For(prior, configPath).Write(statePath) && WriteConfig(configPath, preferredName);
-    }
-
-    private static bool WriteConfig(string configPath, string preferredName)
-    {
-        try
-        {
-            if (Path.GetDirectoryName(configPath) is { Length: > 0 } parent)
-                Directory.CreateDirectory(parent);
-            File.WriteAllText(configPath,
-                PreferredSection + "\n" + $"org.freedesktop.impl.portal.FileChooser={preferredName}\n");
+        if (state.ConfigPath is not { Length: > 0 } target || LinkedFile.ReadIfPresent(target) is not { } current)
             return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
+
+        if (IniKeys.FirstEntry(IniKeys.Get(current, PortalConfig.Section, PortalConfig.FileChooserKey)) != roveName)
+            return true;
+
+        if (state.CreatedFile && current == state.WrittenContent)
+            return LinkedFile.Delete(target);
+
+        return LinkedFile.Write(target,
+            IniKeys.Set(current, PortalConfig.Section, PortalConfig.FileChooserKey, state.PriorValue));
     }
 
-    private static string? ReadIfPresent(string path)
+    private static bool RevertWholeFile(PortalInstallState state, DesktopDirs dirs)
     {
-        try
-        {
-            return File.Exists(path) ? File.ReadAllText(path) : null;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
+        string target = state.ConfigPath is { Length: > 0 } claimed
+            ? claimed
+            : Path.Combine(PortalConfig.UserFolder(dirs), "portals.conf");
+        return state.PriorContent is null ? LinkedFile.Delete(target) || !File.Exists(target)
+            : LinkedFile.Write(target, state.PriorContent);
     }
 
-    private static void KillRunning(string portalExecutable)
+    private static bool ClaimNow(DesktopDirs dirs, string statePath, string roveName)
+    {
+        string? effective = PortalConfig.Effective(dirs);
+        string target = PortalConfig.UserTarget(dirs, effective);
+        bool created = !File.Exists(target);
+        string source = (created ? effective : target) is { } from ? LinkedFile.ReadIfPresent(from) ?? "" : "";
+
+        string? priorInTarget = created ? null : IniKeys.Get(source, PortalConfig.Section, PortalConfig.FileChooserKey);
+        string value = PortalConfig.ClaimValue(
+            roveName,
+            IniKeys.Get(source, PortalConfig.Section, PortalConfig.FileChooserKey),
+            IniKeys.Get(source, PortalConfig.Section, PortalConfig.DefaultKey));
+        string written = IniKeys.Set(source, PortalConfig.Section, PortalConfig.FileChooserKey, value);
+
+        return PortalInstallState.ForKeyEdit(target, created, priorInTarget, written).Write(statePath)
+            && LinkedFile.Write(target, written);
+    }
+
+    /// <summary>
+    /// Stops any running rove-portal. The desktop starts it again on the next request, reading
+    /// the current service files.
+    /// </summary>
+    public static void StopRunning(string portalExecutable)
     {
         try
         {
@@ -185,5 +176,9 @@ public static class PortalInstall
         }
     }
 
-    public static void RestartDesktopPortal() => SessionBus.KillOwner("org.freedesktop.portal.Desktop");
+    public static void RestartDesktopPortal()
+    {
+        if (!SessionBus.RestartUserUnit("xdg-desktop-portal.service"))
+            SessionBus.KillOwner("org.freedesktop.portal.Desktop");
+    }
 }

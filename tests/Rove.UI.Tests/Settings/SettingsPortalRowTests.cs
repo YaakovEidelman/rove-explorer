@@ -13,14 +13,18 @@ public sealed class SettingsPortalRowTests : IDisposable
     private SettingsViewModel New(out FilePickerPortal portal)
     {
         portal = new FilePickerPortal(
-            Path.Combine(_root, "share"),
-            Path.Combine(_root, "config", "xdg-desktop-portal", "portals.conf"),
-            Path.Combine(_root, "state", "portal-install.json"),
-            Path.Combine(_root, "state", "portal-asked.json"),
-            Path.Combine(_root, "config", "mimeapps.list"),
-            Path.Combine(_root, "state", "mime-default.json"),
+            new DesktopDirs(
+                ConfigHome: Path.Combine(_root, "config"),
+                DataHome: Path.Combine(_root, "share"),
+                ConfigDirs: [Path.Combine(_root, "etc", "xdg")],
+                DataDirs: [Path.Combine(_root, "usr", "share")],
+                SysConfDir: Path.Combine(_root, "etc"),
+                SystemDataDir: Path.Combine(_root, "usr", "share"),
+                Desktops: ["hyprland"]),
+            Path.Combine(_root, "state"),
             "/opt/rove/rove-portal",
-            "rove.desktop");
+            "rove.desktop",
+            new FakeSessionEnvironment());
         SettingsStore store = new(Path.Combine(_root, "settings.json"));
         return new SettingsViewModel(new CommandRegistry(KeymapLoad.Empty), store, portal);
     }

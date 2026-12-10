@@ -171,4 +171,18 @@ public class PickerWindowKeyTests : HeadlessTest
 
         Assert.Equal(["cat.png"], harness.Names());
     });
+
+    [Fact]
+    public Task ChromeStyleCaseInsensitivePatternsShowTheirFiles() => OnUiThread(() =>
+    {
+        PickerFilter[] filters = [new("Custom Files", ["*.[tT][xX][tT]", "*.[mM][dD]"])];
+        using PickerWindowHarness harness = PickerWindowHarness.Open(root =>
+        {
+            File.WriteAllText(Path.Combine(root, "notes.txt"), "");
+            File.WriteAllText(Path.Combine(root, "README.MD"), "");
+            File.WriteAllText(Path.Combine(root, "cat.png"), "");
+        }, filters: filters);
+
+        Assert.Equal(["notes.txt", "README.MD"], harness.Names());
+    });
 }

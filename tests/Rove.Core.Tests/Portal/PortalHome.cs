@@ -1,5 +1,3 @@
-using Rove.Core.Services;
-
 namespace Rove.Core.Tests;
 
 public sealed class PortalHome : IDisposable
@@ -13,8 +11,6 @@ public sealed class PortalHome : IDisposable
     public string StatePath => Path.Combine(Root, "state", "portal-install.json");
 
     public string AskedPath => Path.Combine(Root, "state", "portal-asked.json");
-
-    public string ConfigPath => PortalInstall.ConfigPath(ConfigHome);
 
     public void Dispose()
     {

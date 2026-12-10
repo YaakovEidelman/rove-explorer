@@ -95,7 +95,7 @@ public partial class TabsViewModel : ViewModelBase, IDisposable
         SurfaceChanged?.Invoke();
     }
 
-    public FolderTab Open(string directory)
+    public FolderTab Open(string directory, string? highlight = null)
     {
         TabCommands commands = NewCommands();
         FolderTab tab = new(NewContent(commands), commands, Select, CloseTabItem);
@@ -105,6 +105,7 @@ public partial class TabsViewModel : ViewModelBase, IDisposable
                 SurfaceChanged?.Invoke();
         };
         tab.Content.DirectoryListing.CurrentDir = directory;
+        tab.Content.InitialHighlight = highlight;
         Items.Add(tab);
         ActiveIndex = Items.Count - 1;
         return tab;

@@ -81,4 +81,29 @@ public class StartLocationTests
         Assert.Null(StartLocation.ExplicitTarget([], Nothing, Nothing));
         Assert.Null(StartLocation.ExplicitTarget([Abs("/does/not/exist")], Nothing, Nothing));
     }
+
+    [Fact]
+    public void AFileOnTheCommandLineIsHighlighted()
+    {
+        Assert.Equal(File_, StartLocation.ExplicitHighlight([File_], Nothing, Only(File_)));
+        Assert.Null(StartLocation.ExplicitHighlight([Folder], Only(Folder), Nothing));
+    }
+
+    [Fact]
+    public void SelectOpensTheParentWithTheItemHighlightedEvenForAFolder()
+    {
+        string[] args = [StartLocation.SelectFlag, Folder];
+
+        Assert.Equal(Abs("/home/me"), StartLocation.ExplicitTarget(args, Only(Folder), Nothing));
+        Assert.Equal(Folder, StartLocation.ExplicitHighlight(args, Only(Folder), Nothing));
+    }
+
+    [Fact]
+    public void ASelectedPathThatIsGoneIsIgnored()
+    {
+        string[] args = [StartLocation.SelectFlag, File_];
+
+        Assert.Null(StartLocation.ExplicitTarget(args, Nothing, Nothing));
+        Assert.Null(StartLocation.ExplicitHighlight(args, Nothing, Nothing));
+    }
 }

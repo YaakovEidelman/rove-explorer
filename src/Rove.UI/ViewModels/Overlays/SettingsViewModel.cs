@@ -140,6 +140,7 @@ public partial class SettingsViewModel : ViewModelBase
     {
         PortalStatus.OwnedByRove => "Rove",
         PortalStatus.OwnedByOther => "Owned by something else",
+        PortalStatus.PartlyRove => "Partly Rove",
         _ => "Not installed",
     };
 

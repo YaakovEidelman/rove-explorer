@@ -43,7 +43,7 @@ internal sealed class PickerWindowHarness : IDisposable
 
     public static PickerWindowHarness Open(
         Action<string> fill, bool multiple = false, bool directory = false,
-        PickerFilter[]? filters = null, int filterIndex = 0)
+        PickerFilter[]? filters = null, int filterIndex = 0, string? saveName = null, string[]? saveFileNames = null)
     {
         string root = Path.Combine(Path.GetTempPath(), "rove-picker-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -75,7 +75,7 @@ internal sealed class PickerWindowHarness : IDisposable
         List<int> exitCodes = [];
         PickerWindowViewModel model = new(
             registry, content, confirm, fileClipboard, operation, directory, multiple, outputFile,
-            filters, filterIndex, exitCodes.Add);
+            filters, filterIndex, exitCodes.Add, saveName, saveFileNames);
 
         PickerWindow window = new() { DataContext = model, ExitOnClose = false };
         window.Show();
@@ -102,6 +102,8 @@ internal sealed class PickerWindowHarness : IDisposable
         Content.DirectoryListing.ListSelection.SelectPath(Path.Combine(Root, name));
 
     public string[] Names() => [.. Content.DirectoryListing.Items.Select(i => i.Name)];
+
+    public string[] OutputPaths() => [.. OutputLines().Where(line => !line.StartsWith('#'))];
 
     public string[] OutputLines() => File.Exists(OutputFile) ? File.ReadAllLines(OutputFile) : [];
 

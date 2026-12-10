@@ -78,8 +78,11 @@ public partial class ContentViewModel : ViewModelBase
         RegisterBindings();
 
         Avalonia.Threading.Dispatcher.UIThread.Post(
-            () => _ = SetCurrentDirectoryAsync(DirectoryListing.CurrentDir));
+            () => _ = SetCurrentDirectoryAsync(DirectoryListing.CurrentDir, InitialHighlight));
     }
+
+    /// <summary>An item to highlight when the first folder loads (Show in Folder, <c>rove FILE</c>).</summary>
+    public string? InitialHighlight { get; set; }
 
     [ObservableProperty]
     private DirectoryListing _directoryListing;

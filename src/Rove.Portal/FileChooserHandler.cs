@@ -1,4 +1,3 @@
-using System.Text;
 using Rove.Core.Services;
 using Tmds.DBus.Protocol;
 
@@ -10,6 +9,7 @@ sealed class FileChooserHandler : IPathMethodHandler
     private const string InterfaceName = "org.freedesktop.impl.portal.FileChooser";
     private const uint ResponseSuccess = 0;
     private const uint ResponseCancelled = 1;
+    private const uint ResponseOther = 2;
 
     private static readonly Lazy<LinuxMimeDatabase> MimeDatabase = new(LinuxMimeDatabase.Load);
 
@@ -62,164 +62,177 @@ sealed class FileChooserHandler : IPathMethodHandler
         if (request.InterfaceAsString != InterfaceName)
             return default;
 
-        Func<FileChooserCall, MethodContext, Task>? handler = request.MemberAsString switch
+        Func<FileChooserCall, PickerRequest>? build = request.MemberAsString switch
         {
-            "OpenFile" => HandleOpenFileAsync,
-            "SaveFile" => HandleSaveFileAsync,
-            "SaveFiles" => HandleSaveFilesAsync,
+            "OpenFile" => BuildOpenFile,
+            "SaveFile" => BuildSaveFile,
+            "SaveFiles" => BuildSaveFiles,
             _ => null,
         };
-        if (handler is null)
+        if (build is null)
             return default;
 
-        FileChooserCall call = FileChooserCall.Read(request);
+        FileChooserCall call;
+        try
+        {
+            call = FileChooserCall.Read(request);
+        }
+        catch (Exception ex)
+        {
+            context.ReplyError("org.freedesktop.DBus.Error.InvalidArgs", ex.Message);
+            return default;
+        }
+
         context.DisposesAsynchronously = true;
-        _ = RunAndDisposeAsync(handler, call, context);
+        _ = RunAndDisposeAsync(call, build, context);
         return default;
     }
 
+    // Every path through here replies exactly once: an app whose dialog never gets an answer
+    // waits forever, so any failure becomes an "other" response the app can handle.
     private static async Task RunAndDisposeAsync(
-        Func<FileChooserCall, MethodContext, Task> handler, FileChooserCall call, MethodContext context)
+        FileChooserCall call, Func<FileChooserCall, PickerRequest> build, MethodContext context)
     {
         using (context)
         {
+            bool replied = false;
             try
             {
-                await handler(call, context);
+                PickerRequest picker = build(call);
+                PickerOutcome outcome = await RunPickerAsync(context, call.Handle, picker);
+                Reply(context, call, picker, outcome);
+                replied = true;
             }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
+            catch (Exception ex)
             {
-                context.ReplyError("org.freedesktop.DBus.Error.Failed", ex.Message);
+                Console.Error.WriteLine($"rove-portal: {call.Member} failed: {ex}");
+                if (!replied)
+                    ReplyResponse(context, ResponseOther, []);
             }
         }
     }
 
-    private static Task HandleOpenFileAsync(FileChooserCall call, MethodContext context)
+    internal static PickerRequest BuildOpenFile(FileChooserCall call)
     {
-        bool multiple = call.Options.TryGetValue("multiple", out var m) && m.GetBool();
-        bool directory = call.Options.TryGetValue("directory", out var d) && d.GetBool();
-        string folder = ReadFolderOption(call.Options) ?? HomeDirectory;
-        ((string Name, string[] Patterns)[] filters, int selected) =
-            directory ? ([], 0) : ResolveFilters(call.Options);
-
-        return RunPickerAsync(context, call.Handle, folder, multiple, directory, filters, selected,
-            call.ParentWindow, chosen => [.. chosen.Select(ToFileUri)]);
+        FileChooserOptions o = call.Options;
+        return new PickerRequest(
+            StartFolder(o.CurrentFolder, null), o.Multiple, o.Directory,
+            o.Directory ? [] : o.Filters, o.SelectedFilter, call.ParentWindow, call.Title);
     }
 
-    private static Task HandleSaveFileAsync(FileChooserCall call, MethodContext context)
+    internal static PickerRequest BuildSaveFile(FileChooserCall call)
     {
-        string folder = ReadFolderOption(call.Options) ?? HomeDirectory;
-        string name = call.Options.TryGetValue("current_name", out var n) ? n.GetString() : "Untitled";
-
-        return RunPickerAsync(context, call.Handle, folder, multiple: false, directory: true, [], 0,
-            call.ParentWindow,
-            chosen => chosen is { Length: > 0 } ? [ToFileUri(System.IO.Path.Combine(chosen[0], name))] : null);
+        FileChooserOptions o = call.Options;
+        string? fileFolder = o.CurrentFile is { } file ? System.IO.Path.GetDirectoryName(file) : null;
+        string name = o.CurrentName
+            ?? (o.CurrentFile is { } existing ? System.IO.Path.GetFileName(existing) : null)
+            ?? "Untitled";
+        return new PickerRequest(
+            StartFolder(o.CurrentFolder, fileFolder), Multiple: false, Directory: false,
+            o.Filters, o.SelectedFilter, call.ParentWindow, call.Title, SaveName: name);
     }
 
-    private static Task HandleSaveFilesAsync(FileChooserCall call, MethodContext context)
+    internal static PickerRequest BuildSaveFiles(FileChooserCall call)
     {
-        string folder = ReadFolderOption(call.Options) ?? HomeDirectory;
-        string[] names = call.Options.TryGetValue("files", out var f)
-            ? [.. f.GetArray<VariantValue>().Select(v => DecodePath(v.GetArray<byte>()))]
-            : ["Untitled"];
-
-        return RunPickerAsync(context, call.Handle, folder, multiple: false, directory: true, [], 0,
-            call.ParentWindow,
-            chosen => chosen is { Length: > 0 }
-                ? [.. names.Select(name => ToFileUri(System.IO.Path.Combine(chosen[0], name)))]
-                : null);
+        FileChooserOptions o = call.Options;
+        return new PickerRequest(
+            StartFolder(o.CurrentFolder, null), Multiple: false, Directory: true,
+            [], 0, call.ParentWindow, call.Title,
+            SaveFileNames: o.SaveFileNames.Length > 0 ? o.SaveFileNames : ["Untitled"]);
     }
 
-    internal static ((string Name, string[] Patterns)[] Filters, int SelectedIndex) ResolveFilters(
-        Dictionary<string, VariantValue> options)
+    internal static string StartFolder(string? currentFolder, string? fallback)
     {
-        VariantValue[] groups = options.TryGetValue("filters", out var f) ? f.GetArray<VariantValue>() : [];
-        if (groups.Length == 0)
-            return ([], 0);
-
-        (string Name, string[] Patterns)[] filters = [.. groups.Select(ResolveFilter)];
-
-        int selected = 0;
-        if (options.TryGetValue("current_filter", out VariantValue current))
+        foreach (string? candidate in new[] { currentFolder, fallback })
         {
-            string currentName = current.GetItem(0).GetString();
-            int index = Array.FindIndex(filters, group => group.Name == currentName);
-            if (index >= 0)
-                selected = index;
+            if (candidate is { Length: > 0 } && Directory.Exists(candidate))
+                return candidate;
         }
-        return (filters, selected);
+        return HomeDirectory;
     }
 
-    private static (string Name, string[] Patterns) ResolveFilter(VariantValue group)
+    private static async Task<PickerOutcome> RunPickerAsync(MethodContext context, string handle, PickerRequest picker)
     {
-        string name = group.GetItem(0).GetString();
-        VariantValue[] patterns = group.GetItem(1).GetArray<VariantValue>();
-        string[] globs =
-        [
-            .. patterns.Where(p => p.GetItem(0).GetUInt32() == 0).Select(p => p.GetItem(1).GetString()),
-            .. patterns.Where(p => p.GetItem(0).GetUInt32() == 1)
-                .SelectMany(p => MimeDatabase.Value.ExtensionsForMimePattern(p.GetItem(1).GetString()))
-                .Select(ext => $"*.{ext}"),
-        ];
-        return (name, globs);
-    }
-
-    private static async Task RunPickerAsync(
-        MethodContext context, string handle, string folder, bool multiple, bool directory,
-        (string Name, string[] Patterns)[] filters, int selectedFilterIndex, string parentWindow,
-        Func<string[], string[]?> buildUris)
-    {
-        using RovePickerSession session =
-            RovePickerSession.Start(folder, multiple, directory, filters, selectedFilterIndex, parentWindow);
-        context.Connection.AddMethodHandler(new PortalRequest(handle, session.Cancel));
+        using RovePickerSession session = RovePickerSession.Start(picker);
+        bool registered = false;
         try
         {
-            string[]? chosen = await session.WaitForResultAsync();
-            string[]? uris = chosen is null ? null : buildUris(chosen);
-            if (uris is null)
-                ReplyCancelled(context);
-            else
-                Reply(context, uris);
+            context.Connection.AddMethodHandler(new PortalRequest(handle, session.Cancel));
+            registered = true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+        }
+        try
+        {
+            return await session.WaitForResultAsync();
         }
         finally
         {
-            context.Connection.RemoveMethodHandler(handle);
+            if (registered)
+                context.Connection.RemoveMethodHandler(handle);
         }
     }
 
-    private static void Reply(MethodContext context, string[] uris)
+    internal static Dictionary<string, VariantValue>? Results(FileChooserCall call, PickerRequest picker, PickerOutcome outcome)
     {
-        var results = new Dictionary<string, VariantValue>
+        if (outcome.Chosen is not { Length: > 0 } chosen)
+            return null;
+
+        string[] uris = call.Member switch
         {
-            ["uris"] = VariantValue.Array(uris),
+            "SaveFiles" => [.. (picker.SaveFileNames ?? []).Select(name => ToFileUri(System.IO.Path.Combine(chosen[0], name)))],
+            "SaveFile" => [ToFileUri(chosen[0])],
+            _ => [.. chosen.Select(ToFileUri)],
         };
 
+        Dictionary<string, VariantValue> results = new() { ["uris"] = VariantValue.Array(uris) };
+
+        VariantValue[] rawFilters = call.Options.RawFilters;
+        if (rawFilters.Length > 0 && picker.Filters.Length > 0)
+        {
+            int index = Math.Clamp(outcome.FilterIndex ?? picker.SelectedFilter, 0, rawFilters.Length - 1);
+            results["current_filter"] = rawFilters[index];
+        }
+
+        if (call.Options.ChoiceDefaults.Length > 0)
+        {
+            Array<Struct<string, string>> choices = [];
+            foreach ((string id, string value) in call.Options.ChoiceDefaults)
+                choices.Add(Struct.Create(id, value));
+            results["choices"] = choices;
+        }
+        return results;
+    }
+
+    private static void Reply(MethodContext context, FileChooserCall call, PickerRequest picker, PickerOutcome outcome)
+    {
+        if (outcome.Failed)
+        {
+            ReplyResponse(context, ResponseOther, []);
+            return;
+        }
+        if (Results(call, picker, outcome) is { } results)
+            ReplyResponse(context, ResponseSuccess, results);
+        else
+            ReplyResponse(context, ResponseCancelled, []);
+    }
+
+    private static void ReplyResponse(MethodContext context, uint response, Dictionary<string, VariantValue> results)
+    {
         using var writer = context.CreateReplyWriter("ua{sv}");
-        writer.WriteUInt32(ResponseSuccess);
+        writer.WriteUInt32(response);
         writer.WriteDictionary(results);
         context.Reply(writer.CreateMessage());
     }
-
-    private static void ReplyCancelled(MethodContext context)
-    {
-        using var writer = context.CreateReplyWriter("ua{sv}");
-        writer.WriteUInt32(ResponseCancelled);
-        writer.WriteDictionary(new Dictionary<string, VariantValue>());
-        context.Reply(writer.CreateMessage());
-    }
-
-    internal static string? ReadFolderOption(Dictionary<string, VariantValue> options) =>
-        options.TryGetValue("current_folder", out var v) ? DecodePath(v.GetArray<byte>()) : null;
-
-    internal static string DecodePath(byte[] bytes) =>
-        Encoding.UTF8.GetString(bytes).TrimEnd('\0');
 
     internal static string ToFileUri(string path) => new Uri(path).AbsoluteUri;
 
     private static string HomeDirectory =>
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-    private readonly record struct FileChooserCall(string Handle, string AppId, string ParentWindow, string Title, Dictionary<string, VariantValue> Options)
+    internal readonly record struct FileChooserCall(
+        string Member, string Handle, string AppId, string ParentWindow, string Title, FileChooserOptions Options)
     {
         public static FileChooserCall Read(Message message)
         {
@@ -229,7 +242,9 @@ sealed class FileChooserHandler : IPathMethodHandler
             string parentWindow = reader.ReadString();
             string title = reader.ReadString();
             var options = reader.ReadDictionaryOfStringToVariantValue();
-            return new FileChooserCall(handle, appId, parentWindow, title, options);
+            return new FileChooserCall(
+                message.MemberAsString ?? "", handle, appId, parentWindow, title,
+                FileChooserOptions.Read(options, MimeDatabase.Value.ExtensionsForMimePattern));
         }
     }
 }

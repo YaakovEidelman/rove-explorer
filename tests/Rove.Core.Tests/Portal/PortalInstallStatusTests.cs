@@ -5,30 +5,43 @@ namespace Rove.Core.Tests;
 
 public class PortalInstallStatusTests
 {
-    [Fact]
-    public void NothingAtAllMeansNotInstalled()
-    {
-        using PortalHome home = new();
+    private const string Rove = "org.freedesktop.impl.portal.Rove";
 
-        Assert.Equal(PortalStatus.NotInstalled, PortalInstall.CurrentStatus(home.ConfigPath, home.StatePath));
+    [Fact]
+    public void NoChooserConfiguredAnywhereMeansNotInstalled()
+    {
+        using DesktopHome home = new();
+        DesktopHome.Write(home.SystemPortalFile(), "[preferred]\ndefault=hyprland;gtk\n");
+
+        Assert.Equal(PortalStatus.NotInstalled, PortalInstall.CurrentStatus(home.Dirs, Rove));
     }
 
     [Fact]
-    public void AConfigRoveWroteMeansOwnedByRove()
+    public void RoveFirstInTheFileInEffectMeansOwnedByRove()
     {
-        using PortalHome home = new();
-        PortalInstall.Enable(home.DataHome, home.ConfigPath, home.StatePath, "/opt/rove/rove-portal", "rove");
+        using DesktopHome home = new();
+        DesktopHome.Write(home.UserPortalFile(), $"[preferred]\norg.freedesktop.impl.portal.FileChooser={Rove};gtk\n");
 
-        Assert.Equal(PortalStatus.OwnedByRove, PortalInstall.CurrentStatus(home.ConfigPath, home.StatePath));
+        Assert.Equal(PortalStatus.OwnedByRove, PortalInstall.CurrentStatus(home.Dirs, Rove));
     }
 
     [Fact]
-    public void AConfigSomeoneElseWroteMeansOwnedByOther()
+    public void AnotherChooserMeansOwnedByOtherEvenIfRoveOnceClaimedIt()
     {
-        using PortalHome home = new();
-        Directory.CreateDirectory(Path.GetDirectoryName(home.ConfigPath)!);
-        File.WriteAllText(home.ConfigPath, "[preferred]\ndefault=gtk\n");
+        using DesktopHome home = new();
+        PortalInstall.Enable(home.Dirs, home.PortalStatePath, "/opt/rove/rove-portal", Rove);
+        DesktopHome.Write(home.UserPortalFile(), "[preferred]\norg.freedesktop.impl.portal.FileChooser=folio;gtk\n");
 
-        Assert.Equal(PortalStatus.OwnedByOther, PortalInstall.CurrentStatus(home.ConfigPath, home.StatePath));
+        Assert.Equal(PortalStatus.OwnedByOther, PortalInstall.CurrentStatus(home.Dirs, Rove));
+    }
+
+    [Fact]
+    public void RoveInAFileThatIsShadowedDoesNotCount()
+    {
+        using DesktopHome home = new();
+        DesktopHome.Write(home.UserPortalFile(), "[preferred]\norg.freedesktop.impl.portal.FileChooser=gtk\n");
+        DesktopHome.Write(home.UserPortalFile("portals.conf"), $"[preferred]\norg.freedesktop.impl.portal.FileChooser={Rove}\n");
+
+        Assert.Equal(PortalStatus.OwnedByOther, PortalInstall.CurrentStatus(home.Dirs, Rove));
     }
 }

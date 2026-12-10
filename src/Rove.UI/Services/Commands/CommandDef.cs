@@ -303,6 +303,12 @@ public readonly record struct CommandDef(
         new("picker.select_folder", "Choose the Folder", CommandKind.System);
     public static readonly CommandDef PickerCycleFilter =
         new("picker.cycle_filter", "Switch File Type Filter", CommandKind.System);
+    public static readonly CommandDef PickerSave =
+        new("picker.save", "Save Here", CommandKind.System);
+    public static readonly CommandDef PickerEditName =
+        new("picker.edit_name", "Edit the File Name", CommandKind.System);
+    public static readonly CommandDef PickerBrowseFiles =
+        new("picker.browse_files", "Back to the File List", CommandKind.System);
 
     public static readonly CommandDef ShowSettings =
         new("app.settings", "Settings…", CommandKind.User, 6, CommandCategory.App,

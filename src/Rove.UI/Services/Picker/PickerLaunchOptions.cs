@@ -7,7 +7,10 @@ public sealed record PickerLaunchOptions(
     bool Directory,
     PickerFilter[] Filters,
     int SelectedFilterIndex,
-    string? ParentWindow)
+    string? ParentWindow,
+    string? Title = null,
+    string? SaveName = null,
+    string[]? SaveFileNames = null)
 {
     public static PickerLaunchOptions? Parse(string[] args)
     {
@@ -29,7 +32,10 @@ public sealed record PickerLaunchOptions(
             Directory: HasFlag(args, "--directory"),
             Filters: filters,
             SelectedFilterIndex: filters.Length > 0 ? Math.Clamp(selected, 0, filters.Length - 1) : 0,
-            ParentWindow: GetOption(args, "--parent-window"));
+            ParentWindow: GetOption(args, "--parent-window"),
+            Title: GetOption(args, "--title") is { Length: > 0 } title ? title : null,
+            SaveName: GetOption(args, "--save-name"),
+            SaveFileNames: GetAll(args, "--save-file"));
     }
 
     private static bool HasFlag(string[] args, string flag) =>
@@ -43,6 +49,17 @@ public sealed record PickerLaunchOptions(
                 return args[i + 1];
         }
         return null;
+    }
+
+    private static string[] GetAll(string[] args, string flag)
+    {
+        List<string> values = [];
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase))
+                values.Add(args[++i]);
+        }
+        return [.. values];
     }
 
     private static PickerFilter[] GetFilters(string[] args)

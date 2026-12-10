@@ -85,8 +85,21 @@ public static class KeymapDefaults
                 new(K(Key.OemComma), CommandDef.ShowSettings.Id),
                 new(K(Key.O, KeyModifiers.Control), CommandDef.PickerSelectFolder.Id),
                 new(K(Key.F, KeyModifiers.Control), CommandDef.PickerCycleFilter.Id),
+                new(K(Key.S, KeyModifiers.Control), CommandDef.PickerSave.Id),
+                new(K(Key.Tab), CommandDef.PickerEditName.Id),
                 .. BookmarkShortcuts(),
                 .. TabShortcuts(),
+            ]
+        },
+        {
+            Mode.PickerSaveName,
+            [
+                new(K(Key.Enter), CommandDef.PickerSave.Id),
+                new(K(Key.S, KeyModifiers.Control), CommandDef.PickerSave.Id),
+                new(K(Key.Escape), CommandDef.PickerBrowseFiles.Id),
+                new(K(Key.Tab), CommandDef.PickerBrowseFiles.Id),
+                new(K(Key.F, KeyModifiers.Control), CommandDef.PickerCycleFilter.Id),
+                new(K(Key.Q, KeyModifiers.Control), CommandDef.CloseApp.Id),
             ]
         },
         {

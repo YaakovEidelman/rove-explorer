@@ -16,56 +16,25 @@ internal sealed class RovePickerSession : IDisposable
         _outputFile = outputFile;
     }
 
-    public static RovePickerSession Start(
-        string startDirectory, bool multiple, bool directory,
-        (string Name, string[] Patterns)[] filters, int selectedFilterIndex, string parentWindow)
+    public static RovePickerSession Start(PickerRequest request)
     {
         string outputFile = Path.Combine(Path.GetTempPath(), $"rove-portal-{Guid.NewGuid():N}.txt");
 
-        ProcessStartInfo info = new(ExecutablePath()) { UseShellExecute = false };
-        info.ArgumentList.Add("--picker");
-        info.ArgumentList.Add("--start-dir");
-        info.ArgumentList.Add(startDirectory);
-        info.ArgumentList.Add("--out");
-        info.ArgumentList.Add(outputFile);
-        if (parentWindow.Length > 0)
-        {
-            info.ArgumentList.Add("--parent-window");
-            info.ArgumentList.Add(parentWindow);
-        }
-        if (multiple)
-            info.ArgumentList.Add("--multiple");
-        if (directory)
-            info.ArgumentList.Add("--directory");
-        foreach ((string name, string[] patterns) in filters)
-        {
-            info.ArgumentList.Add("--filter-name");
-            info.ArgumentList.Add(name);
-            foreach (string pattern in patterns)
-            {
-                info.ArgumentList.Add("--filter-pattern");
-                info.ArgumentList.Add(pattern);
-            }
-        }
-        if (filters.Length > 0)
-        {
-            info.ArgumentList.Add("--filter-selected");
-            info.ArgumentList.Add(selectedFilterIndex.ToString());
-        }
+        ProcessStartInfo info = new(RoveLaunch.ExecutablePath()) { UseShellExecute = false };
+        foreach (string argument in request.Arguments(outputFile))
+            info.ArgumentList.Add(argument);
 
         Process process = Process.Start(info) ?? throw new InvalidOperationException("rove did not start.");
         return new RovePickerSession(process, outputFile);
     }
 
-    public async Task<string[]?> WaitForResultAsync()
+    public async Task<PickerOutcome> WaitForResultAsync()
     {
         await _process.WaitForExitAsync();
 
-        if (_process.ExitCode == CancelExitCode || !File.Exists(_outputFile))
-            return null;
-
-        string[] lines = await File.ReadAllLinesAsync(_outputFile);
-        return [.. lines.Where(l => l.Length > 0)];
+        if (File.Exists(_outputFile) && _process.ExitCode == 0)
+            return PickerOutcome.Parse(await File.ReadAllLinesAsync(_outputFile));
+        return _process.ExitCode == CancelExitCode ? PickerOutcome.Cancelled : PickerOutcome.Failure;
     }
 
     public void Cancel()
@@ -91,6 +60,4 @@ internal sealed class RovePickerSession : IDisposable
         }
         _process.Dispose();
     }
-
-    private static string ExecutablePath() => RoveLaunch.ExecutablePath();
 }

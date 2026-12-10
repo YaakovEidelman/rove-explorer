@@ -6,36 +6,70 @@ namespace Rove.Core.Tests;
 public class DefaultFileManagerDisableTests
 {
     [Fact]
-    public void DisablingAFreshClaimWithNothingBeforeRemovesTheKey()
+    public void UndoingAClaimOnNothingRemovesTheLine()
     {
-        using MimeAppsHome home = new();
-        DefaultFileManager.Enable(home.MimeAppsPath, home.StatePath, "rove.desktop");
+        using DesktopHome home = new();
+        DefaultFileManager.Enable(home.Dirs, home.MimeStatePath, "rove.desktop");
 
-        bool disabled = DefaultFileManager.Disable(home.MimeAppsPath, home.StatePath);
+        Assert.True(DefaultFileManager.Disable(home.Dirs, home.MimeStatePath, "rove.desktop"));
 
-        Assert.True(disabled);
-        Assert.Null(DefaultFileManager.CurrentDefault(home.MimeAppsPath));
-        Assert.False(File.Exists(home.StatePath));
+        Assert.Null(DefaultFileManager.CurrentDefault(home.Dirs));
+        Assert.False(File.Exists(home.MimeStatePath));
     }
 
     [Fact]
-    public void DisablingRestoresWhatWasThereBefore()
+    public void UndoingRestoresTheUsersOwnLineExactly()
     {
-        using MimeAppsHome home = new();
-        Directory.CreateDirectory(Path.GetDirectoryName(home.MimeAppsPath)!);
-        File.WriteAllText(home.MimeAppsPath, "[Default Applications]\ninode/directory=org.gnome.Nautilus.desktop\n");
-        DefaultFileManager.Enable(home.MimeAppsPath, home.StatePath, "rove.desktop");
+        using DesktopHome home = new();
+        DesktopHome.Write(home.UserMimeApps(), "[Default Applications]\ninode/directory=org.gnome.Nautilus.desktop\n");
+        DefaultFileManager.Enable(home.Dirs, home.MimeStatePath, "rove.desktop");
 
-        DefaultFileManager.Disable(home.MimeAppsPath, home.StatePath);
+        DefaultFileManager.Disable(home.Dirs, home.MimeStatePath, "rove.desktop");
 
-        Assert.Equal("org.gnome.Nautilus.desktop", DefaultFileManager.CurrentDefault(home.MimeAppsPath));
+        Assert.Equal("[Default Applications]\ninode/directory=org.gnome.Nautilus.desktop\n", File.ReadAllText(home.UserMimeApps()));
+    }
+
+    [Fact]
+    public void UndoingOverASystemDefaultLetsTheSystemDefaultShowThroughAgain()
+    {
+        using DesktopHome home = new();
+        DesktopHome.Write(home.SystemMimeApps, "[Default Applications]\ninode/directory=folio.desktop\n");
+        DefaultFileManager.Enable(home.Dirs, home.MimeStatePath, "rove.desktop");
+
+        DefaultFileManager.Disable(home.Dirs, home.MimeStatePath, "rove.desktop");
+
+        Assert.Equal("folio.desktop", DefaultFileManager.CurrentDefault(home.Dirs));
+    }
+
+    [Fact]
+    public void ADefaultSomethingElseSetSinceIsLeftAlone()
+    {
+        using DesktopHome home = new();
+        DefaultFileManager.Enable(home.Dirs, home.MimeStatePath, "rove.desktop");
+        DesktopHome.Write(home.UserMimeApps(), "[Default Applications]\ninode/directory=thunar.desktop\n");
+
+        Assert.True(DefaultFileManager.Disable(home.Dirs, home.MimeStatePath, "rove.desktop"));
+
+        Assert.Equal("thunar.desktop", DefaultFileManager.CurrentDefault(home.Dirs));
+    }
+
+    [Fact]
+    public void AClaimFromAnOlderRoveIsUndoneInTheUsersMimeApps()
+    {
+        using DesktopHome home = new();
+        DesktopHome.Write(home.UserMimeApps(), "[Default Applications]\ninode/directory=rove.desktop\n");
+        DesktopHome.Write(home.MimeStatePath, """{ "priorDefault": "org.gnome.Nautilus.desktop" }""");
+
+        Assert.True(DefaultFileManager.Disable(home.Dirs, home.MimeStatePath, "rove.desktop"));
+
+        Assert.Equal("org.gnome.Nautilus.desktop", DefaultFileManager.CurrentDefault(home.Dirs));
     }
 
     [Fact]
     public void WithNothingToRevertItSaysSo()
     {
-        using MimeAppsHome home = new();
+        using DesktopHome home = new();
 
-        Assert.False(DefaultFileManager.Disable(home.MimeAppsPath, home.StatePath));
+        Assert.False(DefaultFileManager.Disable(home.Dirs, home.MimeStatePath, "rove.desktop"));
     }
 }

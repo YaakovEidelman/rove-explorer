@@ -8,18 +8,27 @@ public class DefaultFileManagerStatusTests
     [Fact]
     public void NothingAtAllMeansNotInstalled()
     {
-        using MimeAppsHome home = new();
+        using DesktopHome home = new();
 
-        Assert.Equal(PortalStatus.NotInstalled, DefaultFileManager.CurrentStatus(home.MimeAppsPath, home.StatePath));
+        Assert.Equal(PortalStatus.NotInstalled, DefaultFileManager.CurrentStatus(home.Dirs, "rove.desktop"));
     }
 
     [Fact]
-    public void AnExistingEntryMeansOwnedByOther()
+    public void ASystemDefaultMeansOwnedByOther()
     {
-        using MimeAppsHome home = new();
-        Directory.CreateDirectory(Path.GetDirectoryName(home.MimeAppsPath)!);
-        File.WriteAllText(home.MimeAppsPath, "[Default Applications]\ninode/directory=org.gnome.Nautilus.desktop\n");
+        using DesktopHome home = new();
+        DesktopHome.Write(home.SystemMimeApps, "[Default Applications]\ninode/directory=folio.desktop\n");
 
-        Assert.Equal(PortalStatus.OwnedByOther, DefaultFileManager.CurrentStatus(home.MimeAppsPath, home.StatePath));
+        Assert.Equal(PortalStatus.OwnedByOther, DefaultFileManager.CurrentStatus(home.Dirs, "rove.desktop"));
+    }
+
+    [Fact]
+    public void ADesktopSpecificUserListBeatsTheGenericOne()
+    {
+        using DesktopHome home = new();
+        DesktopHome.Write(home.UserMimeApps(), "[Default Applications]\ninode/directory=rove.desktop;\n");
+        DesktopHome.Write(home.UserMimeApps("hyprland-mimeapps.list"), "[Default Applications]\ninode/directory=folio.desktop\n");
+
+        Assert.Equal(PortalStatus.OwnedByOther, DefaultFileManager.CurrentStatus(home.Dirs, "rove.desktop"));
     }
 }

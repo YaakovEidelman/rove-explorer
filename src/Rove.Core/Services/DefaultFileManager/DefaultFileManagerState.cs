@@ -3,11 +3,16 @@ using System.Text.Json.Serialization;
 
 namespace Rove.Core.Services;
 
+/// <summary>
+/// What Rove changed when it claimed folders. <see cref="MimeAppsPath"/> is null for claims made
+/// by older Rove versions, which always wrote ~/.config/mimeapps.list.
+/// </summary>
 public sealed record DefaultFileManagerState(
-    [property: JsonPropertyName("priorDefault")] string? PriorDefault
+    [property: JsonPropertyName("priorDefault")] string? PriorDefault,
+    [property: JsonPropertyName("mimeAppsPath")] string? MimeAppsPath = null
 )
 {
-    public static DefaultFileManagerState For(string? priorDefault) => new(priorDefault);
+    public static DefaultFileManagerState For(string? priorDefault, string mimeAppsPath) => new(priorDefault, mimeAppsPath);
 
     public static DefaultFileManagerState? Read(string path)
     {

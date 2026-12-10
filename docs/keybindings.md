@@ -102,6 +102,7 @@ these names for the `"mode"` form above.
 | `settingschoice` | the pop-up list of options for one setting |
 | `themeeditor`   | the custom color list        |
 | `themeeditorfield` | typing a hex color for one row |
+| `pickersavename` | the file-name box of a Save dialog (picker only) |
 
 ### Writing a key
 
@@ -594,6 +595,9 @@ cancels the picker outright rather than just clearing marks.
 | ---------------------- | ------------------------------------------------ |
 | `picker.select_folder` | Choose the highlighted folder                    |
 | `picker.cycle_filter`  | Switch to the next named file filter             |
+| `picker.save`          | Save under the typed name (Save dialogs)         |
+| `picker.edit_name`     | Move to the file-name box (Save dialogs)         |
+| `picker.browse_files`  | Leave the file-name box for the file list        |
 
 `picker.select_folder` is only bound when the picker was asked for a folder.
 It picks the marked folders if there are any (when several may be chosen),
@@ -603,3 +607,21 @@ key: `ctrl+o`.
 `picker.cycle_filter` is only bound when the caller offered more than one
 named filter (the portal's `filters` option) — it steps through them in
 order, wrapping back to the first. Default key: `ctrl+f`.
+
+When an app asks to **save** a file, the picker shows a Name box under the
+file list, filled with the name the app suggested, and opens with the
+cursor in it (mode `pickersavename`) and the name selected up to its
+extension. `Enter` (`picker.save`) saves under that name in the folder being
+shown. The name can also be a path: relative to that folder, absolute, or
+starting with `~/`. A name that is an existing folder opens that folder
+instead, keeping the suggested name. If the file already exists, Rove asks
+before replacing it. `Tab` or `Esc` (`picker.browse_files`) moves to the
+file list. There, `Tab` (`picker.edit_name`) goes back to the name, `Ctrl+S`
+(`picker.save`) saves, `Enter` on a file takes its name and saves over it
+(after asking), and `Esc` cancels the dialog. `Ctrl+F` switches the file
+type filter in either place, and the app is told which one was chosen.
+
+When an app saves several files at once, the picker asks for a folder as
+above (`Ctrl+O`), and asks before replacing any of those files that already
+exist there.
+

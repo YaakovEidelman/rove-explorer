@@ -44,53 +44,64 @@ sealed class FileManagerHandler : IPathMethodHandler
         if (request.InterfaceAsString != InterfaceName)
             return default;
 
-        Func<string, string?>? resolveTarget = request.MemberAsString switch
+        Func<string, string[]?>? launchArgs = request.MemberAsString switch
         {
-            "ShowFolders" => ResolveFolderTarget,
-            "ShowItems" => ResolveItemTarget,
-            "ShowItemProperties" => ResolveItemTarget,
+            "ShowFolders" => FolderLaunchArgs,
+            "ShowItems" => ItemLaunchArgs,
+            "ShowItemProperties" => ItemLaunchArgs,
             _ => null,
         };
-        if (resolveTarget is null)
+        if (launchArgs is null)
             return default;
 
         var reader = request.GetBodyReader();
         string[] uris = reader.ReadArrayOfString();
 
-        foreach (string folder in uris.Select(resolveTarget).OfType<string>().Distinct())
-            LaunchRoveAt(folder);
+        // One window per folder shown; when several items share a folder, the first is highlighted.
+        foreach (string[] args in uris.Select(launchArgs).OfType<string[]>().DistinctBy(ShownFolder))
+            LaunchRove(args);
 
         using var writer = context.CreateReplyWriter(string.Empty);
         context.Reply(writer.CreateMessage());
         return default;
     }
 
-    internal static string? ResolveItemTarget(string uri) =>
-        ToLocalPath(uri) is { } path ? ParentOrSelf(path) : null;
+    /// <summary>
+    /// Show an item: its folder, with the item highlighted. An item that no longer exists
+    /// falls back to its folder.
+    /// </summary>
+    internal static string[]? ItemLaunchArgs(string uri) =>
+        ToLocalPath(uri) is { } path
+            ? (Directory.Exists(path) || File.Exists(path) ? [StartLocation.SelectFlag, path] : [ParentOrSelf(path)])
+            : null;
 
-    internal static string? ResolveFolderTarget(string uri) =>
-        ToLocalPath(uri) is { } path ? (Directory.Exists(path) ? path : ParentOrSelf(path)) : null;
+    /// <summary>Show a folder: the folder itself, or its parent when it no longer exists.</summary>
+    internal static string[]? FolderLaunchArgs(string uri) =>
+        ToLocalPath(uri) is { } path ? [Directory.Exists(path) ? path : ParentOrSelf(path)] : null;
+
+    private static string ShownFolder(string[] args) =>
+        args[0] == StartLocation.SelectFlag ? ParentOrSelf(args[1]) : args[0];
 
     private static string ParentOrSelf(string path) =>
-        System.IO.Path.GetDirectoryName(path) is { Length: > 0 } parent ? parent : path;
+        System.IO.Path.GetDirectoryName(path.TrimEnd('/')) is { Length: > 0 } parent ? parent : path;
 
     internal static string? ToLocalPath(string uri) =>
         Uri.TryCreate(uri, UriKind.Absolute, out Uri? parsed) && parsed.Scheme == Uri.UriSchemeFile
             ? parsed.LocalPath
             : null;
 
-    private static void LaunchRoveAt(string folder)
+    private static void LaunchRove(string[] args)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(RoveLaunch.ExecutablePath())
-            {
-                ArgumentList = { folder },
-                UseShellExecute = false,
-            });
+            ProcessStartInfo info = new(RoveLaunch.ExecutablePath()) { UseShellExecute = false };
+            foreach (string arg in args)
+                info.ArgumentList.Add(arg);
+            Process.Start(info)?.Dispose();
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or IOException)
         {
+            Console.Error.WriteLine($"rove-portal: could not start rove: {ex.Message}");
         }
     }
 }

@@ -25,4 +25,5 @@ public enum Mode
     ThemeEditor,
     ThemeEditorField,
     Properties,
+    PickerSaveName,
 }

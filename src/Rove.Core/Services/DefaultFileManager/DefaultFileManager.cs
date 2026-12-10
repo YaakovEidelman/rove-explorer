@@ -2,108 +2,98 @@ using System.Runtime.Versioning;
 
 namespace Rove.Core.Services;
 
+/// <summary>
+/// The default app for folders (<c>inode/directory</c>), as xdg-open and GLib resolve it: the
+/// first mimeapps.list that names one wins, checking the desktop-specific file
+/// (hyprland-mimeapps.list) before the generic one in each folder, the user's config first and
+/// the system's last. Claiming edits only that one line, in the user file that wins.
+/// </summary>
 [SupportedOSPlatform("linux")]
 public static class DefaultFileManager
 {
-    private const string DefaultAppsSection = "[Default Applications]";
-    private const string DirectoryKey = "inode/directory";
-    private const string DirectoryPrefix = DirectoryKey + "=";
+    public const string Section = "Default Applications";
+    public const string DirectoryKey = "inode/directory";
 
     public static string MimeAppsPath(string configHome) => Path.Combine(configHome, "mimeapps.list");
 
-    public static PortalStatus CurrentStatus(string mimeAppsPath, string statePath) =>
-        DefaultFileManagerState.Read(statePath) is not null ? PortalStatus.OwnedByRove
-        : CurrentDefault(mimeAppsPath) is not null ? PortalStatus.OwnedByOther
-        : PortalStatus.NotInstalled;
+    public static IEnumerable<string> LookupFiles(DesktopDirs dirs)
+    {
+        IEnumerable<string> folders =
+        [
+            dirs.ConfigHome,
+            .. dirs.ConfigDirs,
+            Path.Combine(dirs.DataHome, "applications"),
+            .. dirs.DataDirs.Select(dir => Path.Combine(dir, "applications")),
+        ];
+        foreach (string folder in folders.Distinct(StringComparer.Ordinal))
+        {
+            foreach (string desktop in dirs.Desktops)
+                yield return Path.Combine(folder, $"{desktop}-mimeapps.list");
+            yield return Path.Combine(folder, "mimeapps.list");
+        }
+    }
 
-    public static bool Enable(string mimeAppsPath, string statePath, string desktopFileName) =>
-        CurrentStatus(mimeAppsPath, statePath) != PortalStatus.OwnedByRove
-            && Claim(mimeAppsPath, statePath, desktopFileName);
+    private static IEnumerable<string> UserFiles(DesktopDirs dirs)
+    {
+        foreach (string desktop in dirs.Desktops)
+            yield return Path.Combine(dirs.ConfigHome, $"{desktop}-mimeapps.list");
+        yield return MimeAppsPath(dirs.ConfigHome);
+    }
 
-    public static bool Disable(string mimeAppsPath, string statePath)
+    public static string? CurrentDefault(DesktopDirs dirs)
+    {
+        foreach (string file in LookupFiles(dirs))
+        {
+            if (ValueIn(file) is { } value)
+                return value;
+        }
+        return null;
+    }
+
+    public static PortalStatus CurrentStatus(DesktopDirs dirs, string desktopFileName)
+    {
+        string? current = CurrentDefault(dirs);
+        return IniKeys.FirstEntry(current) == desktopFileName ? PortalStatus.OwnedByRove
+            : current is not null ? PortalStatus.OwnedByOther
+            : PortalStatus.NotInstalled;
+    }
+
+    public static bool Enable(DesktopDirs dirs, string statePath, string desktopFileName) =>
+        CurrentStatus(dirs, desktopFileName) != PortalStatus.OwnedByRove
+            && Claim(dirs, statePath, desktopFileName);
+
+    public static bool Disable(DesktopDirs dirs, string statePath, string desktopFileName)
     {
         DefaultFileManagerState? state = DefaultFileManagerState.Read(statePath);
         if (state is null)
             return false;
-        if (!SetDefault(mimeAppsPath, state.PriorDefault))
+
+        string target = state.MimeAppsPath ?? MimeAppsPath(dirs.ConfigHome);
+        string text = LinkedFile.ReadIfPresent(target) ?? "";
+        bool stillOurs = IniKeys.FirstEntry(IniKeys.Get(text, Section, DirectoryKey)) == desktopFileName;
+        if (stillOurs && !LinkedFile.Write(target, IniKeys.Set(text, Section, DirectoryKey, state.PriorDefault)))
             return false;
 
         DefaultFileManagerState.Delete(statePath);
         return true;
     }
 
-    public static string? CurrentDefault(string mimeAppsPath)
+    private static bool Claim(DesktopDirs dirs, string statePath, string desktopFileName)
     {
-        List<string> lines = ReadLines(mimeAppsPath);
-        (int start, int end) = FindSection(lines, DefaultAppsSection);
-        int key = FindKey(lines, start, end);
-        return key < 0 ? null : lines[key][DirectoryPrefix.Length..].Trim();
+        string target = UserFiles(dirs).FirstOrDefault(file => ValueIn(file) is not null)
+            ?? MimeAppsPath(dirs.ConfigHome);
+        string text = LinkedFile.ReadIfPresent(target) ?? "";
+        string? priorInTarget = IniKeys.Get(text, Section, DirectoryKey);
+
+        string[] fallback = IniKeys.Entries(CurrentDefault(dirs));
+        string value = string.Join(';',
+            new[] { desktopFileName }.Concat(fallback.Where(entry => entry != desktopFileName))
+                .Distinct(StringComparer.Ordinal)) + ";";
+
+        return DefaultFileManagerState.For(priorInTarget, target).Write(statePath)
+            && LinkedFile.Write(target, IniKeys.Set(text, Section, DirectoryKey, value));
     }
 
-    private static bool Claim(string mimeAppsPath, string statePath, string desktopFileName)
-    {
-        string? prior = CurrentDefault(mimeAppsPath);
-        return DefaultFileManagerState.For(prior).Write(statePath) && SetDefault(mimeAppsPath, desktopFileName);
-    }
-
-    private static bool SetDefault(string mimeAppsPath, string? value)
-    {
-        try
-        {
-            List<string> lines = ReadLines(mimeAppsPath);
-            (int start, int end) = FindSection(lines, DefaultAppsSection);
-            int key = FindKey(lines, start, end);
-
-            if (value is null)
-            {
-                if (key < 0)
-                    return false;
-                lines.RemoveAt(key);
-            }
-            else if (key >= 0)
-                lines[key] = DirectoryPrefix + value;
-            else if (start >= 0)
-                lines.Insert(end, DirectoryPrefix + value);
-            else
-            {
-                if (lines.Count > 0)
-                    lines.Add("");
-                lines.Add(DefaultAppsSection);
-                lines.Add(DirectoryPrefix + value);
-            }
-
-            if (Path.GetDirectoryName(mimeAppsPath) is { Length: > 0 } parent)
-                Directory.CreateDirectory(parent);
-            File.WriteAllLines(mimeAppsPath, lines);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            return false;
-        }
-    }
-
-    private static List<string> ReadLines(string path) =>
-        File.Exists(path) ? [.. File.ReadAllLines(path)] : [];
-
-    private static (int Start, int End) FindSection(List<string> lines, string header)
-    {
-        int start = lines.FindIndex(l => l.Trim() == header);
-        if (start < 0)
-            return (-1, -1);
-        int end = lines.FindIndex(start + 1, l => l.TrimStart().StartsWith('['));
-        return (start, end < 0 ? lines.Count : end);
-    }
-
-    private static int FindKey(List<string> lines, int start, int end)
-    {
-        if (start < 0)
-            return -1;
-        for (int i = start + 1; i < end; i++)
-        {
-            if (lines[i].StartsWith(DirectoryPrefix, StringComparison.Ordinal))
-                return i;
-        }
-        return -1;
-    }
+    private static string? ValueIn(string file) =>
+        LinkedFile.ReadIfPresent(file) is { } text ? IniKeys.Get(text, Section, DirectoryKey) : null;
 }
