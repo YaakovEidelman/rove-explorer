@@ -32,6 +32,7 @@ public partial class Actions
                 (fileCount, dirCount, totalSize, truncated) = WalkDirectoryStats(path, ct);
             }
 
+            FileOwnership ownership = FileOwnership.Read(info);
             ItemMetadata meta = new(
                 Name: info.Name,
                 FullPath: LongPath.Display(info.FullName),
@@ -48,6 +49,8 @@ public partial class Actions
                 IsReparsePoint: info.Attributes.HasFlag(FileAttributes.ReparsePoint),
                 LinkTarget: info.LinkTarget,
                 UnixMode: OperatingSystem.IsWindows() ? null : info.UnixFileMode,
+                Owner: ownership.Owner,
+                Group: ownership.Group,
                 FileCount: fileCount,
                 DirectoryCount: dirCount,
                 TotalSizeBytes: totalSize,

@@ -30,6 +30,8 @@ public partial class MainWindowViewModel
             return Mode.Confirm;
         if (Prompt.IsOpen)
             return Mode.Prompt;
+        if (Properties.IsOpen)
+            return Mode.Properties;
         if (Palette.IsPaletteOpen)
             return Mode.Palette;
         if (GlobalSearch.IsOpen)
@@ -92,6 +94,7 @@ public partial class MainWindowViewModel
         Mode.CreateItem => "Enter create · Esc cancel",
         Mode.Confirm => "y/Enter confirm · n/Esc cancel",
         Mode.Prompt => "type an answer · Enter submit · Esc cancel",
+        Mode.Properties => "j/k move · Enter/Space/l next · h previous · Esc close",
         Mode.ResizeColumns => "h/l narrower/wider · Shift for bigger steps · Tab next column · s sort · 0 reset · Esc done",
         _ => "",
     };

@@ -311,6 +311,14 @@
                 <views:ColorEditorPopupView DataContext="{Binding Settings.SelectedThemeRow}" />
             </Border>
         </Panel>
+        <Panel Classes="overlaydim" Classes.open="{Binding Properties.IsOpen}"
+               Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding Properties.IsOpen}">
+            <Border Classes="overlaycard" Classes.open="{Binding Properties.IsOpen}"
+                    Width="460"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                <views:PropertiesView DataContext="{Binding Properties}" />
+            </Border>
+        </Panel>
         <Panel Classes="overlaydim" Classes.open="{Binding Prompt.IsOpen}"
                Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding Prompt.IsOpen}">
             <Border Classes="overlaycard confirmcard" Classes.open="{Binding Prompt.IsOpen}"

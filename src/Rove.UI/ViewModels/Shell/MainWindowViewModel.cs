@@ -26,6 +26,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public FileOperationViewModel FileOperation { get; }
     public SettingsViewModel Settings { get; }
     public ServersViewModel Servers { get; }
+    public PropertiesViewModel Properties { get; }
 
     [ObservableProperty]
     private string _statusError = string.Empty;
@@ -67,6 +68,7 @@ public partial class MainWindowViewModel : ViewModelBase
         FileOperationViewModel fileOperation,
         SettingsViewModel settings,
         ServersViewModel servers,
+        PropertiesViewModel properties,
         string? startupWarning = null,
         UpdateService? updates = null,
         IMountService? mountService = null,
@@ -85,6 +87,7 @@ public partial class MainWindowViewModel : ViewModelBase
         FileOperation = fileOperation;
         Settings = settings;
         Servers = servers;
+        Properties = properties;
         Prompt = new(registry);
         OverlayMountPrompter prompter = new(Prompt, Confirm);
         if (mountService is not null)
@@ -102,6 +105,8 @@ public partial class MainWindowViewModel : ViewModelBase
         _registry.Register(CommandDef.CheckForUpdates, CheckForUpdates);
         _registry.Register(CommandDef.QuickAccessNextTab, CycleQuickAccessTab);
         _registry.Register(CommandDef.QuickAccessPreviousTab, CycleQuickAccessTabBackward);
+        _registry.Register(CommandDef.ShowProperties, ShowProperties,
+            canRun: () => ContentPage.HighlightedItem is not null && !ContentPage.InArchive && !ContentPage.IsAdminView);
 
         Tabs.ErrorRaised += message => StatusError = message;
         Tabs.InfoRaised += message => StatusInfo = message;
@@ -123,6 +128,8 @@ public partial class MainWindowViewModel : ViewModelBase
         Settings.InfoRaised += message => StatusInfo = message;
         Servers.InfoRaised += message => StatusInfo = message;
         Servers.ErrorRaised += message => StatusError = message;
+        Properties.ErrorRaised += message => StatusError = message;
+        Properties.Changed += () => Preview.ShowFor(ContentPage.HighlightedItem?.Item, ContentPage.IsAdminView);
 
         FileOperation.InfoRaised += message => StatusInfo = message;
         FileOperation.PropertyChanged += OnSurfaceChanged;
@@ -146,6 +153,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Servers.PropertyChanged += OnSurfaceChanged;
         Confirm.PropertyChanged += OnSurfaceChanged;
         Prompt.PropertyChanged += OnSurfaceChanged;
+        Properties.PropertyChanged += OnSurfaceChanged;
 
         if (Mounts is not null)
         {
@@ -165,6 +173,18 @@ public partial class MainWindowViewModel : ViewModelBase
             return;
         }
         _ = Mounts.ConnectAsync(address);
+    }
+
+    private void ShowProperties()
+    {
+        if (ContentPage.HighlightedItem is not { } highlighted)
+            return;
+        if (ContentPage.InArchive || ContentPage.IsAdminView)
+        {
+            StatusInfo = "Properties don't work inside an archive or in administrator view yet.";
+            return;
+        }
+        Properties.Open(highlighted.Item);
     }
 
     private void OnActiveTabChanged()

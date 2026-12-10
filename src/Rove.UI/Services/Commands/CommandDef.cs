@@ -119,6 +119,21 @@ public readonly record struct CommandDef(
     public static readonly CommandDef ApplyCreate = new("content.create_apply", "Apply Create", CommandKind.System);
     public static readonly CommandDef CancelCreate = new("content.create_cancel", "Cancel Create", CommandKind.System);
 
+    public static readonly CommandDef ShowProperties =
+        new("content.properties", "Properties…", CommandKind.User, 24, CommandCategory.File,
+            ["info", "details", "permissions", "chmod", "owner", "group", "size"]);
+    public static readonly CommandDef PropertiesMoveUp = new("properties.move_up", "Properties: Move Up", CommandKind.System);
+    public static readonly CommandDef PropertiesMoveDown =
+        new("properties.move_down", "Properties: Move Down", CommandKind.System);
+    public static readonly CommandDef PropertiesNext =
+        new("properties.next", "Properties: Next Option", CommandKind.System);
+    public static readonly CommandDef PropertiesPrevious =
+        new("properties.previous", "Properties: Previous Option", CommandKind.System);
+    public static readonly CommandDef PropertiesClose = new("properties.close", "Properties: Close", CommandKind.System);
+    public static readonly CommandDef ToggleExecutable =
+        new("content.toggle_executable", "Toggle Executable", CommandKind.User, 25, CommandCategory.File,
+            ["chmod", "run", "program", "permissions", "make executable", "script"]);
+
     public static readonly CommandDef UndoLastAction =
         new("content.undo", "Undo Last Action", CommandKind.User, 18, CommandCategory.File, ["revert", "undo"]);
 

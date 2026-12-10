@@ -24,4 +24,5 @@ public enum Mode
     SettingsChoice,
     ThemeEditor,
     ThemeEditorField,
+    Properties,
 }

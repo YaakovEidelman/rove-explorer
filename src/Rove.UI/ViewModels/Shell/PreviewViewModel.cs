@@ -103,9 +103,7 @@ public partial class PreviewViewModel : ViewModelBase
         _cts = cts;
 
         Title = item.Name;
-        Kind = item.IsDirectory
-            ? "Folder"
-            : string.IsNullOrEmpty(item.Extension) ? "File" : $"{item.Extension.TrimStart('.').ToUpperInvariant()} file";
+        Kind = MetaRows.KindOf(item);
         IsLoading = true;
         ClearBody();
 
@@ -129,7 +127,7 @@ public partial class PreviewViewModel : ViewModelBase
                 Rows = [new MetaRow("Error", result.Message ?? "Could not read metadata.")];
                 return;
             }
-            Rows = [.. BuildRows(result.Data)];
+            Rows = [.. MetaRows.Build(result.Data)];
 
             if (!item.IsDirectory)
                 await LoadBodyAsync(item, cts.Token);
@@ -208,56 +206,6 @@ public partial class PreviewViewModel : ViewModelBase
         {
             admin.Discard(copy.Data);
         }
-    }
-
-    private static MetaRow[] BuildRows(ItemMetadata m)
-    {
-        var rows = new System.Collections.Generic.List<MetaRow>
-        {
-            new("Location", m.FullPath),
-        };
-
-        if (m.IsDirectory)
-        {
-            string suffix = m.Truncated ? "+" : "";
-            rows.Add(new("Contains", $"{m.FileCount}{suffix} files, {m.DirectoryCount}{suffix} folders"));
-            if (m.TotalSizeBytes is { } total)
-                rows.Add(new("Size", $"{ColumnDefaults.FormatSize(total)}{suffix}"));
-        }
-        else if (m.SizeBytes is { } size)
-        {
-            rows.Add(new("Size", $"{ColumnDefaults.FormatSize(size)} ({size:N0} bytes)"));
-        }
-
-        rows.Add(new("Modified", m.ModifiedUtc.ToLocalTime().ToString("g")));
-        rows.Add(new("Created", m.CreatedUtc.ToLocalTime().ToString("g")));
-        rows.Add(new("Accessed", m.AccessedUtc.ToLocalTime().ToString("g")));
-
-        if (m.UnixMode is { } mode)
-            rows.Add(new("Permissions", FormatUnixMode(mode)));
-
-        var attrs = new System.Collections.Generic.List<string>();
-        if (m.IsReadOnly) attrs.Add("Read-only");
-        if (m.IsHidden) attrs.Add("Hidden");
-        if (m.IsSystem) attrs.Add("System");
-        if (m.IsReparsePoint) attrs.Add("Link");
-        if (attrs.Count > 0)
-            rows.Add(new("Attributes", string.Join(", ", attrs)));
-        if (m.LinkTarget is not null)
-            rows.Add(new("Target", m.LinkTarget));
-
-        return [.. rows];
-    }
-
-    private static string FormatUnixMode(UnixFileMode mode)
-    {
-        static char Bit(UnixFileMode mode, UnixFileMode flag, char c) => mode.HasFlag(flag) ? c : '-';
-        string bits =
-            $"{Bit(mode, UnixFileMode.UserRead, 'r')}{Bit(mode, UnixFileMode.UserWrite, 'w')}{Bit(mode, UnixFileMode.UserExecute, 'x')}" +
-            $"{Bit(mode, UnixFileMode.GroupRead, 'r')}{Bit(mode, UnixFileMode.GroupWrite, 'w')}{Bit(mode, UnixFileMode.GroupExecute, 'x')}" +
-            $"{Bit(mode, UnixFileMode.OtherRead, 'r')}{Bit(mode, UnixFileMode.OtherWrite, 'w')}{Bit(mode, UnixFileMode.OtherExecute, 'x')}";
-        string octal = Convert.ToString((int)mode & 0x1FF, 8).PadLeft(3, '0');
-        return $"{bits} ({octal})";
     }
 
     private static async Task<string?> TryReadTextAsync(string path, CancellationToken ct)

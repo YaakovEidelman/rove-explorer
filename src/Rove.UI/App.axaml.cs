@@ -76,7 +76,8 @@ public partial class App : Application
             ISecretStore? secrets = SecretStoreChooser.CreateForHost();
             ServersViewModel servers = new(registry, new ServerStore(), settings, secrets);
             MainWindowViewModel main = new(registry, tabs, palette, globalSearch, bookmarkList, confirm,
-                preview, fileClipboard, fileOperation, settingsPage, servers, keymap.Summary, updates, mounts,
+                preview, fileClipboard, fileOperation, settingsPage, servers, new PropertiesViewModel(registry, core),
+                keymap.Summary, updates, mounts,
                 OperatingSystem.IsLinux() ? new LinuxToolInstaller() : null);
             desktop.MainWindow = new MainWindow
             {

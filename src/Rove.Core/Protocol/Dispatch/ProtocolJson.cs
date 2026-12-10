@@ -24,6 +24,9 @@ namespace Rove.Core.Protocol;
 [JsonSerializable(typeof(ListDrivesArgs))]
 [JsonSerializable(typeof(SearchGlobalArgs))]
 [JsonSerializable(typeof(GetMetadataArgs))]
+[JsonSerializable(typeof(SetUnixModeArgs))]
+[JsonSerializable(typeof(SetExecutableArgs))]
+[JsonSerializable(typeof(SetReadOnlyArgs))]
 [JsonSerializable(typeof(FolderItem))]
 internal partial class ProtocolJson : JsonSerializerContext
 {

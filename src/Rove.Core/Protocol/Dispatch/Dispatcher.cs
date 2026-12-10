@@ -43,6 +43,9 @@ public class Dispatcher
         Register<DeleteIfEmptyArgs, string?>("delete_if_empty", _actions.DeleteIfEmpty);
         Register<CreateItemArgs, FolderItem?>("create_item", _actions.CreateItem);
         Register<GetMetadataArgs, ItemMetadata?>("get_metadata", a => _actions.GetMetadataAsync(a));
+        Register<SetUnixModeArgs, string?>("set_unix_mode", _actions.SetUnixMode);
+        Register<SetExecutableArgs, OpResult[]>("set_executable", _actions.SetExecutable);
+        Register<SetReadOnlyArgs, string?>("set_read_only", _actions.SetReadOnly);
         Register<SearchGlobalArgs, SearchHit[]>("search_global",
             a => _search.SearchAsync(a.Root, a.Query, a.MaxResults, CancellationToken.None));
     }

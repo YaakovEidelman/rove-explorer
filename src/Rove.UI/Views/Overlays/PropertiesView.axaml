@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Rove.UI.ViewModels"
+             mc:Ignorable="d"
+             x:Class="Rove.UI.Views.PropertiesView"
+             x:DataType="vm:PropertiesViewModel">
+    <StackPanel Spacing="12">
+        <StackPanel Spacing="2" Margin="4,0">
+            <TextBlock Classes="cardtitle" Margin="0" Text="PROPERTIES" />
+            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding Kind}" FontSize="11"
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                <TextBlock Text="Reading…" FontSize="11"
+                           Foreground="{DynamicResource AccentBrush}"
+                           IsVisible="{Binding IsLoading}" />
+            </StackPanel>
+        </StackPanel>
+
+        <ItemsControl ItemsSource="{Binding InfoRows}" Margin="4,0">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:MetaRow">
+                    <Grid ColumnDefinitions="90, *" Margin="0,0,0,6">
+                        <TextBlock Grid.Column="0" Classes="metalabel" Text="{Binding Label}" />
+                        <TextBlock Grid.Column="1" Classes="metavalue" Text="{Binding Value}" />
+                    </Grid>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Spacing="6" IsVisible="{Binding HasAccessRows}">
+            <TextBlock Classes="cardtitle" Margin="4,0" Text="ACCESS" />
+            <ListBox ItemsSource="{Binding AccessRows}"
+                     SelectedIndex="{Binding SelectedIndex}"
+                     Focusable="False">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="vm:PermissionRow">
+                        <Border Classes="settingsrow">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Right" Classes="toggletrack"
+                                        Classes.on="{Binding IsOn}"
+                                        IsVisible="{Binding IsToggle}">
+                                    <Ellipse Classes="togglethumb" />
+                                </Border>
+                                <Border DockPanel.Dock="Right" Classes="valuechip"
+                                        IsVisible="{Binding !IsToggle}">
+                                    <TextBlock Text="{Binding Value}" />
+                                </Border>
+                                <TextBlock Text="{Binding Label}" FontSize="13"
+                                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                            </DockPanel>
+                        </Border>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+            <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasAccessRows}">
+                <Border Classes="kbd"><TextBlock Text="j/k" /></Border>
+                <TextBlock Classes="hint" Text="move" />
+                <TextBlock Classes="hintsep" Text="·" />
+                <Border Classes="kbd"><TextBlock Text="h/l" /></Border>
+                <TextBlock Classes="hint" Text="change" />
+                <TextBlock Classes="hintsep" Text="·" />
+            </StackPanel>
+            <Border Classes="kbd"><TextBlock Text="Esc" /></Border>
+            <TextBlock Classes="hint" Text="close" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

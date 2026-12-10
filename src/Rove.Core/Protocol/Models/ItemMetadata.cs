@@ -16,6 +16,8 @@ public record ItemMetadata(
     bool IsReparsePoint,
     string? LinkTarget,
     UnixFileMode? UnixMode,
+    string? Owner,
+    string? Group,
     int? FileCount,
     int? DirectoryCount,
     long? TotalSizeBytes,

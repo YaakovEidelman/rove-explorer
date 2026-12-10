@@ -83,7 +83,7 @@ internal sealed class WindowHarness : IDisposable
         ServersViewModel servers = new(registry, serverStore, settings, secrets);
         MainWindowViewModel model = new(
             registry, tabs, palette, search, bookmarkList, confirm, preview, fileClipboard, operation, settingsPage,
-            servers, mountService: mounts);
+            servers, new PropertiesViewModel(registry, core), mountService: mounts);
 
         MainWindow window = new() { DataContext = model };
         window.Show();
@@ -122,7 +122,8 @@ internal sealed class WindowHarness : IDisposable
         while (quiet < quietPassesWanted && DateTime.UtcNow < deadline)
         {
             Dispatcher.UIThread.RunJobs();
-            quiet = Content.IsLoading || Model.Preview.IsLoading || Model.FileOperation.IsRunning
+            quiet = Content.IsLoading || Model.Preview.IsLoading || Model.Properties.IsLoading
+                || Model.FileOperation.IsRunning
                 || Content.Completions.IsReading || Model.Bookmarks.Completions.IsReading
                 ? 0
                 : quiet + 1;

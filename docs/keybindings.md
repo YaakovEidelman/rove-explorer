@@ -90,6 +90,7 @@ these names for the `"mode"` form above.
 | `pathcompletion` | the Tab completions under the path box |
 | `confirm`       | the confirm bar              |
 | `prompt`        | the question box (server address, user, password) |
+| `properties`    | the properties card          |
 | `resizecolumns` | the column-width bar         |
 | `bookmarks`     | the bookmark list            |
 | `addbookmark`   | typing a path to bookmark    |
@@ -395,6 +396,13 @@ at the top of this file) as you edit them.
 | `content.create_cancel`     | Cancel the create            |
 | `content.cancel_operation`  | Cancel a running copy/move/delete |
 | `content.undo`              | Undo the last action         |
+| `content.properties`        | Properties of the highlighted item (`Alt+Enter`) |
+| `content.toggle_executable` | Let files run as a program, or stop them |
+| `properties.move_up`        | Properties: move up (`k`)     |
+| `properties.move_down`      | Properties: move down (`j`)   |
+| `properties.next`           | Properties: next option (`l`/`Enter`/`Space`) |
+| `properties.previous`       | Properties: previous option (`h`) |
+| `properties.close`          | Properties: close (`Esc`)     |
 | `confirm.accept`            | Confirm: yes (`y`)            |
 | `confirm.cancel`            | Confirm: no (`n`/`Esc`)       |
 | `confirm.select`            | Confirm: run the highlighted button (`Enter`) |
@@ -419,6 +427,20 @@ a cut-and-paste goes home, and a delete comes back out of the Recycle Bin (on
 Linux, out of the trash). A permanent delete is the one thing it cannot undo —
 that is what makes it permanent. Undoing a new file or folder only removes it
 while it is still empty; once you have put something in it, it is yours.
+
+`content.properties` (`Alt+Enter`, or "Properties…" in the palette) opens a card for the
+highlighted item: where it is, its size (for a folder, everything inside it), the dates, the owner
+and group, and its permissions. Below that is an "Access" list you can change. On Linux it has
+one row each for the owner, the group and everyone else: `l` (or `Enter`/`Space`) steps to the
+next level and `h` to the one before. A file goes None → Read-only → Read and write. A folder goes
+None → List files only → Access files → Create and delete files. Files also get an "Allow running
+as a program" switch. On Windows the only row is "Read-only", for files. Each change is saved
+right away. If you don't own the item, Rove says so and nothing changes. It doesn't work inside
+an archive or in administrator view.
+
+`content.toggle_executable` ("Toggle Executable", palette only) does the same as that switch for
+the highlighted or marked files in one go. If they can all already run, it turns that off;
+otherwise it turns it on. Folders are skipped. Linux only.
 
 `content.duplicate` (`Ctrl+D`) copies the highlighted or marked items into the
 same folder they're already in, next to themselves, under an auto-generated

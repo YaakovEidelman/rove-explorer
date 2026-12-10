@@ -79,6 +79,7 @@ public static class KeymapDefaults
                 new(K(Key.B, KeyModifiers.Shift), CommandDef.ShowBookmarks.Id),
                 new(K(Key.T, KeyModifiers.Control), CommandDef.NewTab.Id),
                 new(K(Key.Enter, KeyModifiers.Control), CommandDef.OpenInNewTab.Id),
+                new(K(Key.Enter, KeyModifiers.Alt), CommandDef.ShowProperties.Id),
                 new(K(Key.Tab, KeyModifiers.Control), CommandDef.NextTab.Id),
                 new(K(Key.Tab, KeyModifiers.Control | KeyModifiers.Shift), CommandDef.PreviousTab.Id),
                 new(K(Key.OemComma), CommandDef.ShowSettings.Id),
@@ -383,6 +384,28 @@ public static class KeymapDefaults
                 new(K(Key.Enter), CommandDef.ConfirmSelect.Id),
                 new(K(Key.H), CommandDef.ConfirmMoveLeft.Id),
                 new(K(Key.L), CommandDef.ConfirmMoveRight.Id),
+            ]
+        },
+        {
+            Mode.Properties,
+            [
+                new(K(Key.Escape), CommandDef.PropertiesClose.Id),
+                new(K(Key.C, KeyModifiers.Control), CommandDef.PropertiesClose.Id),
+                new(K(Key.Enter, KeyModifiers.Alt), CommandDef.PropertiesClose.Id),
+                new(K(Key.P, KeyModifiers.Control), CommandDef.PropertiesMoveUp.Id),
+                new(K(Key.N, KeyModifiers.Control), CommandDef.PropertiesMoveDown.Id),
+                new(K(Key.Up), CommandDef.PropertiesMoveUp.Id),
+                new(K(Key.Down), CommandDef.PropertiesMoveDown.Id),
+                new(K(Key.J), CommandDef.PropertiesMoveDown.Id),
+                new(K(Key.K), CommandDef.PropertiesMoveUp.Id),
+                new(K(Key.Enter), CommandDef.PropertiesNext.Id),
+                new(K(Key.Space), CommandDef.PropertiesNext.Id),
+                new(K(Key.L), CommandDef.PropertiesNext.Id),
+                new(K(Key.Right), CommandDef.PropertiesNext.Id),
+                new(K(Key.H), CommandDef.PropertiesPrevious.Id),
+                new(K(Key.Left), CommandDef.PropertiesPrevious.Id),
+                new(K(Key.W, KeyModifiers.Control), CommandDef.CloseTab.Id),
+                new(K(Key.Q, KeyModifiers.Control), CommandDef.CloseApp.Id),
             ]
         },
         {

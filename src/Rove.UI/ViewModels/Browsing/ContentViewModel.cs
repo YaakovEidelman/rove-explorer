@@ -226,6 +226,9 @@ public partial class ContentViewModel : ViewModelBase
         _registry.Register(CommandDef.CompressItems, CompressItems, canRun: () => !InArchive && !InTrash && !IsAdminView);
         _registry.Register(CommandDef.CompressItemsTarGz, CompressItemsTarGz,
             canRun: () => !InArchive && !InTrash && !IsAdminView);
+        _registry.Register(CommandDef.ToggleExecutable, ToggleExecutable,
+            canRun: () => !OperatingSystem.IsWindows() && !InArchive && !IsAdminView
+                && Targets().Any(t => !t.Item.IsDirectory));
         _registry.Register(CommandDef.ToggleBookmark, ToggleBookmark);
 
         for (int slot = 0; slot < BookmarkStore.ShortcutCount; slot++)

@@ -77,8 +77,8 @@ a new backend operation, add it to `Actions` and register it in both the UI
 call site and `Dispatcher`'s constructor if it's meant to be reachable that
 way. `Actions` is split the same way as `ContentViewModel`: `Actions.cs` holds
 the shared batch helpers, and `Actions.Browse.cs`, `.Open.cs`, `.Edit.cs`,
-`.Transfer.cs` (move, copy), `.Archives.cs`, `.Delete.cs`, `.Trash.cs` and
-`.Metadata.cs` hold the operations by concern.
+`.Transfer.cs` (move, copy), `.Archives.cs`, `.Delete.cs`, `.Trash.cs`,
+`.Metadata.cs` and `.Permissions.cs` hold the operations by concern.
 
 ### Code layout
 
@@ -99,7 +99,7 @@ ContentViewModel`: `ContentViewModel.cs` (constructor, shared fields,
 (path bar edit/completion), `.View.cs` (view mode, icon size, columns, local
 search, hidden items, marks), `.Editing.cs` (rename, create), `.Delete.cs`,
 `.Trash.cs`, `.Clipboard.cs` (copy, cut, paste), `.Archives.cs` (extract,
-compress), `.OpenWith.cs`, `.Terminal.cs`, `.Bookmarks.cs`, `.Undo.cs`.
+compress), `.OpenWith.cs`, `.Terminal.cs`, `.Bookmarks.cs`, `.Undo.cs`, `.Permissions.cs`.
 Add a new browse-mode verb to whichever partial matches its concern, then
 wire it into `RegisterBindings()` in the core file.
 
