@@ -5,6 +5,12 @@ It runs on any Linux desktop. Native, no runtime to
 install, and quick to start. On Omarchy, Rove picks up your system theme
 automatically.
 
+Everything works from the keyboard (see `docs/keybindings.md`), and the mouse
+works the way it does in any file manager: click, double-click, right-click
+menus, and drag and drop between Rove and other apps. Rove can also be your
+desktop's file manager, opening other apps' "Open File" and "Save" dialogs and
+"Show in folder" (see `docs/file-picker-portal.md`).
+
 ## Installing
 
 Grab a build from the

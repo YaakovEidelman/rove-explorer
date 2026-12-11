@@ -36,6 +36,16 @@ scripts/build.sh
 # Delete a finished TODO.md item, renumber, and stage only that change
 scripts/todo-done.sh "text the item starts with"
 
+# Build and run all tests (what to run before committing)
+scripts/pre-commit.sh
+
+# Tag and push a stable release vX.Y.Z (must be on an up-to-date, clean main);
+# release.yml then builds and publishes it
+scripts/release.sh 1.2.3
+
+# Manual testing on the real Hyprland session: start, send keys (wtype), screenshot, stop
+scripts/live/start.sh; scripts/live/send.sh -k Return; scripts/live/screenshot.sh; scripts/live/stop.sh
+
 # Publish a release build (AOT, native)
 dotnet publish src/Rove.UI/Rove.UI.csproj -c Release -r linux-x64
 ```
@@ -76,7 +86,8 @@ call site and `Dispatcher`'s constructor if it's meant to be reachable that
 way. `Actions` is split the same way as `ContentViewModel`: `Actions.cs` holds
 the shared batch helpers, and `Actions.Browse.cs`, `.Open.cs`, `.Edit.cs`,
 `.Transfer.cs` (move, copy), `.Archives.cs`, `.Delete.cs`, `.Trash.cs`,
-`.Metadata.cs` and `.Permissions.cs` hold the operations by concern.
+`.Metadata.cs`, `.Permissions.cs` and `.Link.cs` (symlinks, for Ctrl+Shift drops) hold the
+operations by concern.
 
 ### Code layout
 
@@ -97,7 +108,9 @@ ContentViewModel`: `ContentViewModel.cs` (constructor, shared fields,
 (path bar edit/completion), `.View.cs` (view mode, icon size, columns, local
 search, hidden items, marks), `.Editing.cs` (rename, create), `.Delete.cs`,
 `.Trash.cs`, `.Clipboard.cs` (copy, cut, paste), `.Archives.cs` (extract,
-compress), `.OpenWith.cs`, `.Terminal.cs`, `.Bookmarks.cs`, `.Undo.cs`, `.Permissions.cs`.
+compress), `.OpenWith.cs`, `.Terminal.cs`, `.Bookmarks.cs`, `.Undo.cs`, `.Permissions.cs`,
+`.Pointer.cs` (mouse selection), `.Transfer.cs` (paste/drop with name conflicts), `.Context.cs`
+(right-click menu helpers).
 Add a new browse-mode verb to whichever partial matches its concern, then
 wire it into `RegisterBindings()` in the core file.
 
@@ -149,7 +162,10 @@ disables it for local dev runs.
 
 `src/Rove.Portal` is `rove-portal`, a headless D-Bus service implementing
 `org.freedesktop.impl.portal.FileChooser`, letting other apps' "Open File"
-dialogs open as Rove (`rove --picker`) on Linux. The install/backup/revert
+dialogs open as Rove (`rove --picker`) on Linux. It also answers
+`org.freedesktop.FileManager1` ("Show in folder"), opening Rove with the item selected.
+Claiming the defaults edits only the FileChooser line of the portal config and the
+`inode/directory` default, and reverts exactly what it changed. The install/backup/revert
 logic it and `Rove.UI`'s Settings screen share lives in `Rove.Core.Services`
 (`PortalFiles`, `PortalInstall`), wrapped for `Rove.UI` by
 `FilePickerPortal`. Described end-to-end in `docs/file-picker-portal.md`.
@@ -174,6 +190,8 @@ compile time of a `dotnet build`.
   the OS clipboard and image preview loader), and drives it with
   `Press(Key)`/`Settle()` so key-routing tests exercise the same path a real
   keypress takes. Prefer extending `WindowHarness` over mocking ViewModels
-  when testing keyboard behavior.
-- `tests/Rove.Portal.Tests` — xUnit against `Rove.Portal`, (see
+  when testing keyboard behavior. Mouse tests use the `MouseDriver` helpers
+  (`Click`, `DoubleClick`, `Drag`, `EmptySpace`) in the same harness; real OS drag and
+  drop can't run headless, so drop rules are tested through `DropPlanner` directly.
+- `tests/Rove.Portal.Tests` — xUnit against `Rove.Portal` (see
   `src/Rove.Portal/TODO.md`).
