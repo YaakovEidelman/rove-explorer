@@ -18,6 +18,8 @@
             </TextBox.InnerLeftContent>
         </TextBox>
         <ListBox x:Name="palette_list"
+                 behaviors:ListActivation.CommandId="palette.execute"
+                 behaviors:ListActivation.SingleClick="True"
                  Grid.Row="1"
                  ItemsSource="{Binding Items}"
                  SelectedIndex="{Binding SelectedIndex}">

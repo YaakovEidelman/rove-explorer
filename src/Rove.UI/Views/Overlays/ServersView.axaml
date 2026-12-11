@@ -38,6 +38,7 @@
             </TextBox.InnerLeftContent>
         </TextBox>
         <ListBox x:Name="server_list"
+                 behaviors:ListActivation.CommandId="servers.execute"
                  Grid.Row="1"
                  ItemsSource="{Binding Items}"
                  SelectedIndex="{Binding SelectedIndex}"

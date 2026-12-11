@@ -17,13 +17,15 @@ public partial class Actions
     private static CommandResult<OpResult[]> MoveItems(
         MoveItemsArgs args, IProgress<FileOpProgress>? progress, CancellationToken ct
     ) => RunBatch("Moving", args.Paths, progress, ct,
-            (source, ticker, index) => MoveOne(source, args.TargetDirectory, args.Overwrite, ticker, index, ct),
+            (source, ticker, index) => MoveOne(
+                source, args.TargetDirectory, args.Overwrite, PolicyFor(source, args.OnConflict, args.Choices), ticker, index, ct),
             () => Directory.Exists(args.TargetDirectory)
                 ? null
                 : CommandResult<OpResult[]>.Fail("not_found", $"Target directory does not exist: {args.TargetDirectory}"));
 
     private static OpResult MoveOne(
-        string sourcePath, string targetDir, bool overwrite, ProgressTicker ticker, int index, CancellationToken ct
+        string sourcePath, string targetDir, bool overwrite, ConflictPolicy policy,
+        ProgressTicker ticker, int index, CancellationToken ct
     )
     {
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath));
@@ -37,13 +39,33 @@ public partial class Actions
         try
         {
             ct.ThrowIfCancellationRequested();
+            bool merge = false;
+            if (Exists(dest) && policy != ConflictPolicy.Fail)
+            {
+                if (policy == ConflictPolicy.Skip)
+                    return OpResult.Skipped(sourcePath);
+                if (policy == ConflictPolicy.KeepBoth)
+                    dest = ConflictNaming.UniquePath(targetDir, name, Directory.Exists(source));
+                else if (Directory.Exists(source) && Directory.Exists(dest))
+                    merge = true;
+                else
+                    RemoveExisting(dest);
+            }
             if (Directory.Exists(source))
             {
                 if (PathGuard.IsSameOrDescendant(sourcePath, targetDir))
                     return OpResult.Failure(sourcePath, "invalid_target", "Cannot move a folder into itself.");
-                if (Exists(dest))
-                    return OpResult.Failure(sourcePath, "already_exists", $"{name} already exists at the destination.");
-                MoveDirectory(source, dest, ticker, index, ct);
+                if (merge)
+                {
+                    CopyDirectory(source, dest, overwriteFiles: true, "Moving", ticker, index, ct);
+                    Directory.Delete(source, recursive: true);
+                }
+                else
+                {
+                    if (Exists(dest))
+                        return OpResult.Failure(sourcePath, "already_exists", $"{name} already exists at the destination.");
+                    MoveDirectory(source, dest, ticker, index, ct);
+                }
                 return OpResult.Success(sourcePath, FolderItem.From(new DirectoryInfo(dest)));
             }
             if (File.Exists(source))
@@ -80,8 +102,15 @@ public partial class Actions
         if (string.Equals(Path.GetPathRoot(Path.GetFullPath(source)), Path.GetPathRoot(Path.GetFullPath(dest)),
                 StringComparison.OrdinalIgnoreCase))
         {
-            Directory.Move(source, dest);
-            return;
+            try
+            {
+                Directory.Move(source, dest);
+                return;
+            }
+            catch (IOException) when (Directory.Exists(source) && !Directory.Exists(dest))
+            {
+                // Another filesystem: a rename can't cross it, so copy then delete.
+            }
         }
         CopyDirectory(source, dest, overwriteFiles: false, "Moving", ticker, index, ct);
         Directory.Delete(source, recursive: true);
@@ -99,18 +128,20 @@ public partial class Actions
     private static CommandResult<OpResult[]> CopyItems(
         CopyItemsArgs args, IProgress<FileOpProgress>? progress, CancellationToken ct
     ) => RunBatch("Copying", args.Paths, progress, ct,
-            (source, ticker, index) => CopyOne(source, args.TargetDirectory, args.Overwrite, ticker, index, ct),
+            (source, ticker, index) => CopyOne(
+                source, args.TargetDirectory, args.Overwrite, PolicyFor(source, args.OnConflict, args.Choices), ticker, index, ct),
             () => Directory.Exists(args.TargetDirectory)
                 ? null
                 : CommandResult<OpResult[]>.Fail("not_found", $"Target directory does not exist: {args.TargetDirectory}"));
 
     private static OpResult CopyOne(
-        string sourcePath, string targetDir, bool overwrite, ProgressTicker ticker, int index, CancellationToken ct
+        string sourcePath, string targetDir, bool overwrite, ConflictPolicy policy,
+        ProgressTicker ticker, int index, CancellationToken ct
     )
     {
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath));
         string destPath = Path.Combine(targetDir, name);
-        return CopyToDest(sourcePath, destPath, overwrite, ticker, index, ct);
+        return CopyToDest(sourcePath, destPath, overwrite, ticker, index, ct, policy);
     }
 
     public CommandResult<OpResult[]> DuplicateItems(DuplicateItemsArgs args) =>
@@ -154,7 +185,8 @@ public partial class Actions
     }
 
     private static OpResult CopyToDest(
-        string sourcePath, string destPath, bool overwrite, ProgressTicker ticker, int index, CancellationToken ct
+        string sourcePath, string destPath, bool overwrite, ProgressTicker ticker, int index, CancellationToken ct,
+        ConflictPolicy policy = ConflictPolicy.Fail
     )
     {
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(sourcePath));
@@ -164,20 +196,36 @@ public partial class Actions
         try
         {
             ct.ThrowIfCancellationRequested();
+            bool merge = false;
+            if (Exists(dest) && policy != ConflictPolicy.Fail)
+            {
+                string destParent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(dest)) ?? dest;
+                if (policy == ConflictPolicy.Skip)
+                    return OpResult.Skipped(sourcePath);
+                if (policy == ConflictPolicy.KeepBoth)
+                    dest = ConflictNaming.UniquePath(destParent, Path.GetFileName(dest), Directory.Exists(source));
+                else if (PathCompare.PathMatches(Path.GetFullPath(source), Path.GetFullPath(dest)))
+                    return OpResult.Failure(sourcePath, "invalid_target", "Source and destination are the same.");
+                else if (Directory.Exists(source) && Directory.Exists(dest))
+                    merge = true;
+                else
+                    RemoveExisting(dest);
+            }
             if (Directory.Exists(source))
             {
                 string destDir = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(dest)) ?? dest;
                 if (PathGuard.IsSameOrDescendant(sourcePath, destDir))
                     return OpResult.Failure(sourcePath, "invalid_target", "Cannot copy a folder into itself.");
-                if (Exists(dest))
+                if (Exists(dest) && !merge)
                     return OpResult.Failure(sourcePath, "already_exists", $"{name} already exists at the destination.");
                 try
                 {
-                    CopyDirectory(source, dest, overwrite, "Copying", ticker, index, ct);
+                    CopyDirectory(source, dest, overwrite || merge, "Copying", ticker, index, ct);
                 }
                 catch (OperationCanceledException)
                 {
-                    TryDeleteTree(dest);
+                    if (!merge)
+                        TryDeleteTree(dest);
                     throw;
                 }
                 return OpResult.Success(sourcePath, FolderItem.From(new DirectoryInfo(dest)));
@@ -245,5 +293,41 @@ public partial class Actions
                 CopyDirectory(sub.FullName, subDest, overwriteFiles, verb, ticker, index, ct);
             }
         }
+    }
+
+    private static ConflictPolicy PolicyFor(string source, ConflictPolicy fallback, ConflictChoice[]? choices)
+    {
+        if (choices is not null)
+        {
+            foreach (ConflictChoice choice in choices)
+            {
+                if (PathCompare.PathMatches(choice.Path, source))
+                    return choice.Policy;
+            }
+        }
+        return fallback;
+    }
+
+    private static void RemoveExisting(string path)
+    {
+        if (Directory.Exists(path))
+            Directory.Delete(path, recursive: true);
+        else
+            File.Delete(path);
+    }
+
+    /// <summary>The sources whose name is already taken in <paramref name="args"/>'s target folder.</summary>
+    public CommandResult<TransferConflict[]> FindConflicts(FindConflictsArgs args)
+    {
+        List<TransferConflict> found = [];
+        foreach (string source in args.Paths)
+        {
+            string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(source));
+            string dest = Path.Combine(args.TargetDirectory, name);
+            if (!Exists(dest))
+                continue;
+            found.Add(new(source, dest, Directory.Exists(source), Directory.Exists(dest)));
+        }
+        return CommandResult<TransferConflict[]>.Ok([.. found]);
     }
 }

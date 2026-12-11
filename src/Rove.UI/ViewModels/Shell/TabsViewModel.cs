@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Rove.Core;
+using Rove.Core.Protocol;
 using Rove.Core.Services;
+using Rove.UI.Models;
 using Rove.UI.Services;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -32,6 +34,9 @@ public partial class TabsViewModel : ViewModelBase, IDisposable
     public event Action<string>? ConnectRequested;
 
     public event Action<Task>? AppPickerRequested;
+
+    /// <summary>How tabs ask about a taken name; set by the window that owns the prompt.</summary>
+    public Func<TransferConflict, int, bool, Task<ConflictAnswer?>>? ConflictResolver { get; set; }
 
     public event Action? SurfaceChanged;
 
@@ -195,6 +200,9 @@ public partial class TabsViewModel : ViewModelBase, IDisposable
         ContentViewModel content = new(
             commands, _core, _clipboard, _systemClipboard, _icons, _operation, _bookmarks, _undo, _settings);
 
+        content.ConflictResolver = (conflict, remaining, moving) => ConflictResolver is { } ask
+            ? ask(conflict, remaining, moving)
+            : Task.FromResult<ConflictAnswer?>(new(ConflictPolicy.Fail, true));
         content.ErrorRaised += message => FromFront(content, () => ErrorRaised?.Invoke(message));
         content.InfoRaised += message => FromFront(content, () => InfoRaised?.Invoke(message));
         content.ConfirmRequested += (message, act) =>
@@ -204,6 +212,7 @@ public partial class TabsViewModel : ViewModelBase, IDisposable
         content.AppPickerRequested += loading => FromFront(content, () => AppPickerRequested?.Invoke(loading));
 
         content.PropertyChanged += (_, _) => FromFront(content, RaiseSurface);
+        content.MarksChanged += () => FromFront(content, RaiseSurface);
         content.DirectoryListing.PropertyChanged += (_, _) => FromFront(content, RaiseSurface);
         content.Completions.PropertyChanged += (_, _) => FromFront(content, RaiseSurface);
         content.DirectoryListing.Items.CollectionChanged += (_, _) => FromFront(content, RaiseSurface);

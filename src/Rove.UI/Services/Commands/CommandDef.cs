@@ -258,6 +258,16 @@ public readonly record struct CommandDef(
     public static readonly CommandDef ConfirmMoveLeft = new("confirm.move_left", "Confirm: Highlight Cancel", CommandKind.System);
     public static readonly CommandDef ConfirmMoveRight = new("confirm.move_right", "Confirm: Highlight Confirm", CommandKind.System);
 
+    public static readonly CommandDef ConflictReplace =
+        new("conflict.replace", "Name Conflict: Replace (or Merge a folder)", CommandKind.System);
+    public static readonly CommandDef ConflictSkip = new("conflict.skip", "Name Conflict: Skip", CommandKind.System);
+    public static readonly CommandDef ConflictKeepBoth =
+        new("conflict.keep_both", "Name Conflict: Keep Both", CommandKind.System);
+    public static readonly CommandDef ConflictToggleAll =
+        new("conflict.toggle_all", "Name Conflict: Apply to All Remaining", CommandKind.System);
+    public static readonly CommandDef ConflictCancel =
+        new("conflict.cancel", "Name Conflict: Cancel the Transfer", CommandKind.System);
+
     public static readonly CommandDef CancelFileOperation =
         new("content.cancel_operation", "Cancel Running File Operation", CommandKind.User, 19, CommandCategory.File,
             ["stop", "abort"]);

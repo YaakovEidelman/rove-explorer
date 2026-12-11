@@ -86,6 +86,7 @@ these names for the `"mode"` form above.
 | `editpath`      | the path box at the top      |
 | `pathcompletion` | the Tab completions under the path box |
 | `confirm`       | the confirm bar              |
+| `conflict`      | the "name already taken" card |
 | `prompt`        | the question box (server address, user, password) |
 | `properties`    | the properties card          |
 | `resizecolumns` | the column-width bar         |
@@ -397,6 +398,11 @@ at the top of this file) as you edit them.
 | `confirm.select`            | Confirm: run the highlighted button (`Enter`) |
 | `confirm.move_left`         | Confirm: highlight Cancel (`h`) |
 | `confirm.move_right`        | Confirm: highlight Confirm (`l`) |
+| `conflict.replace`          | Name conflict: replace, or merge a folder (`r`) |
+| `conflict.skip`             | Name conflict: skip this item (`s`) |
+| `conflict.keep_both`        | Name conflict: keep both, new name `name (2).ext` (`k`) |
+| `conflict.toggle_all`       | Name conflict: apply the answer to all remaining (`a`/`Space`) |
+| `conflict.cancel`           | Name conflict: cancel the whole transfer (`Esc`/`n`) |
 | `prompt.apply`              | Question box: submit (`Enter`) |
 | `prompt.cancel`             | Question box: cancel (`Esc`)   |
 
@@ -566,6 +572,31 @@ and a running polkit agent, and only exists on Linux.
 | `app.toggle_theme`   | Toggle light/dark       |
 | `app.update_now`     | Check for updates now   |
 | `app.close`          | Quit Rove               |
+
+### Name conflicts
+
+Pasting, dropping, Move to and Copy to ask when a name is already taken at the destination: Replace
+(Merge for a folder onto a folder: files with the same name are overwritten, everything else stays),
+Skip, Keep both, with an "apply to all remaining" switch. Copying into the folder the items came from
+just makes `name (2).ext` copies without asking; cutting and pasting there does nothing. A replace or
+merge cannot be undone; the other outcomes can.
+
+### Mouse
+
+The mouse does what any file manager does, and every menu entry runs the same command as its key
+(the shortcut is shown beside it, looked up from your keymap).
+
+- Click selects; Ctrl+click toggles a mark; Shift+click selects a range; Ctrl+Shift+click adds a range.
+  Double-click opens. Click empty space to clear; drag from empty space for a rubber band.
+- Middle-click a folder opens it in a new tab; middle-click a tab closes it. Mouse back/forward buttons go back/forward.
+- Right-click an item or empty space for the context menu. Esc closes it.
+- Column headers: click to sort (again to reverse), drag the edge to resize, double-click the edge to reset.
+- Path bar: click a segment to go there, click empty space to type a path.
+- Overlays: click a row to select it, double-click (single click in the palette and settings) to run it,
+  click outside to close it like `Esc`.
+- Drag items out to other apps, or in from them. Dropping on a folder, tab or path segment puts the items
+  there: same filesystem moves, another filesystem copies, Ctrl forces copy, Shift forces move,
+  Ctrl+Shift makes symlinks. In the picker, dropping a file on an open dialog chooses it.
 
 ### Picker
 

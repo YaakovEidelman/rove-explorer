@@ -46,10 +46,17 @@ public partial class ContentViewModel
     private void PasteItems()
     {
         if (!RefusedInArchive("Paste") && !RefusedInTrash("Paste") && !RefusedInAdminView("Paste"))
-            _ = PasteItemsAsync();
+            _ = PasteItemsAsync(DirectoryListing.CurrentDir);
     }
 
-    private async Task PasteItemsAsync()
+    /// <summary>Paste what is on the clipboard into <paramref name="folder"/> (context menu, "Paste into folder").</summary>
+    public void PasteIntoFolder(string folder)
+    {
+        if (!RefusedInArchive("Paste") && !RefusedInTrash("Paste") && !RefusedInAdminView("Paste"))
+            _ = PasteItemsAsync(folder);
+    }
+
+    private async Task PasteItemsAsync(string target)
     {
         string[] paths;
         ClipboardOp clipboardOp;
@@ -82,50 +89,14 @@ public partial class ContentViewModel
             return;
         }
 
-        string target = DirectoryListing.CurrentDir;
         bool copying = clipboardOp == ClipboardOp.Copy;
-        string verb = copying ? "Copying" : "Moving";
+        bool done = await TransferIntoAsync(paths, target, copying, "paste");
 
-        CommandResult<OpResult[]>? outcome = await _operation.RunAsync(
-            $"{verb} {Describe(paths.Length)}",
-            indeterminate: false,
-            (progress, ct) => copying
-                ? _core.Actions.CopyItemsAsync(new(paths, target, Overwrite: false), progress, ct)
-                : _core.Actions.MoveItemsAsync(new(paths, target, Overwrite: false), progress, ct));
-
-        if (outcome is not { } result)
-            return;
-
-        int succeeded = 0;
-        bool sameFolder = StillIn(target);
-        List<PathPair> undone = [];
-        if (result.Data is { } ops)
-        {
-            foreach (OpResult op in ops.Where(o => o.Ok))
-            {
-                succeeded++;
-                if (op.Item is not null)
-                    undone.Add(new PathPair(op.Path, op.Item.FullPath));
-                if (op.Item is not null && sameFolder)
-                    DirectoryListing.Upsert(op.Item);
-            }
-        }
-
-        _undo.Push(new(
-            copying ? UndoAction.RemoveCopies : UndoAction.MoveBack,
-            $"paste of {Describe(undone.Count)}",
-            undone));
-
-        if (!copying || oneShot)
+        if (done && (!copying || oneShot))
         {
             _clipboard.Clear();
             _ = _systemClipboard.ClearAsync();
         }
-
-        if (!result.IsOk)
-            ErrorRaised?.Invoke(DescribeFailure(result, "Paste"));
-        else
-            InfoRaised?.Invoke($"Pasted {Describe(succeeded)}.");
     }
 
     private void RefreshCutFlags()

@@ -72,6 +72,10 @@
                                         <Button Classes="tab" Classes.active="{Binding IsActive}" MaxWidth="220"
                                                 Command="{Binding ActivateCommand}"
                                                 DoubleTapped="OnTabDoubleTapped"
+                                                DragDrop.AllowDrop="True"
+                                                DragDrop.DragOver="OnTabDragOver"
+                                                DragDrop.DragLeave="OnTabDragLeave"
+                                                DragDrop.Drop="OnTabDrop"
                                                 behaviors:FadeInOnLoad.Enabled="True"
                                                 chrome:WindowDecorationProperties.ElementRole="User">
                                             <DockPanel>
@@ -114,25 +118,9 @@
                         </Button>
                     </StackPanel>
                     <Panel ClipToBounds="True" Height="30" VerticalAlignment="Center">
-                        <ItemsControl ItemsSource="{Binding ContentPage.DirectoryListing.Crumbs}"
-                                      IsVisible="{Binding !ContentPage.InEditPath}"
-                                      VerticalAlignment="Center">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <StackPanel Orientation="Horizontal" Spacing="1" />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="core:PathCrumb">
-                                    <StackPanel Orientation="Horizontal" Spacing="1">
-                                        <Border Classes="crumb" Classes.last="{Binding IsLast}">
-                                            <TextBlock Text="{Binding Label}" />
-                                        </Border>
-                                        <TextBlock Classes="crumbsep" Text="/" IsVisible="{Binding !IsLast}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <views:PathCrumbs DataContext="{Binding ContentPage}"
+                                      IsVisible="{Binding !InEditPath}"
+                                      VerticalAlignment="Stretch" />
                         <TextBox x:Name="path_box"
                                  Classes="pathedit"
                                  Text="{Binding ContentPage.EditPathText}"
@@ -148,6 +136,8 @@
                                Width="{Binding #path_box.Bounds.Width}">
                             <Border Classes="completions" MaxHeight="320">
                                 <ListBox x:Name="completion_list"
+                                         behaviors:ListActivation.CommandId="content.edit_path_apply"
+                                         behaviors:ListActivation.SingleClick="True"
                                          ItemsSource="{Binding ContentPage.Completions.Items}"
                                          SelectedIndex="{Binding ContentPage.Completions.SelectedIndex}">
                                     <ListBox.ItemTemplate>
@@ -243,7 +233,7 @@
                 </SplitView.Content>
             </SplitView>
         </DockPanel>
-        <Panel Classes="overlaydim" Classes.open="{Binding IsQuickAccessOpen}"
+        <Panel Classes="overlaydim" PointerPressed="OnDimPressed" Classes.open="{Binding IsQuickAccessOpen}"
                Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding IsQuickAccessOpen}">
             <Border Classes="overlaycard" Classes.open="{Binding IsQuickAccessOpen}"
                     Width="540" MaxHeight="480"
@@ -274,7 +264,7 @@
                 </Grid>
             </Border>
         </Panel>
-        <Panel Classes="overlaydim" Classes.open="{Binding Settings.InChoice}"
+        <Panel Classes="overlaydim" PointerPressed="OnDimPressed" Classes.open="{Binding Settings.InChoice}"
                Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding Settings.InChoice}">
             <Border Classes="overlaycard" Classes.open="{Binding Settings.InChoice}"
                     Width="260"
@@ -282,6 +272,8 @@
                 <StackPanel Spacing="10">
                     <TextBlock Classes="cardtitle" Margin="4,0" Text="{Binding Settings.ChoiceTitle}" />
                     <ListBox ItemsSource="{Binding Settings.ChoiceOptions}"
+                             behaviors:ListActivation.CommandId="settings.choice_pick"
+                             behaviors:ListActivation.SingleClick="True"
                              SelectedIndex="{Binding Settings.ChoiceSelectedIndex}"
                              Focusable="False">
                         <ListBox.ItemTemplate>
@@ -303,7 +295,7 @@
                 </StackPanel>
             </Border>
         </Panel>
-        <Panel Classes="overlaydim" Classes.open="{Binding Settings.InThemeEditorField}"
+        <Panel Classes="overlaydim" PointerPressed="OnDimPressed" Classes.open="{Binding Settings.InThemeEditorField}"
                Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding Settings.InThemeEditorField}">
             <Border Classes="overlaycard" Classes.open="{Binding Settings.InThemeEditorField}"
                     Width="240"
@@ -311,7 +303,7 @@
                 <views:ColorEditorPopupView DataContext="{Binding Settings.SelectedThemeRow}" />
             </Border>
         </Panel>
-        <Panel Classes="overlaydim" Classes.open="{Binding Properties.IsOpen}"
+        <Panel Classes="overlaydim" PointerPressed="OnDimPressed" Classes.open="{Binding Properties.IsOpen}"
                Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding Properties.IsOpen}">
             <Border Classes="overlaycard" Classes.open="{Binding Properties.IsOpen}"
                     Width="460"
@@ -319,7 +311,7 @@
                 <views:PropertiesView DataContext="{Binding Properties}" />
             </Border>
         </Panel>
-        <Panel Classes="overlaydim" Classes.open="{Binding Prompt.IsOpen}"
+        <Panel Classes="overlaydim" PointerPressed="OnDimPressed" Classes.open="{Binding Prompt.IsOpen}"
                Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding Prompt.IsOpen}">
             <Border Classes="overlaycard confirmcard" Classes.open="{Binding Prompt.IsOpen}"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -343,7 +335,8 @@
                 </StackPanel>
             </Border>
         </Panel>
-        <Panel Classes="overlaydim" Classes.open="{Binding Confirm.IsOpen}"
+        <views:ConflictCard DataContext="{Binding Conflict}" />
+        <Panel Classes="overlaydim" PointerPressed="OnDimPressed" Classes.open="{Binding Confirm.IsOpen}"
                Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding Confirm.IsOpen}">
             <Border Classes="overlaycard confirmcard" Classes.open="{Binding Confirm.IsOpen}"
                     HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -352,10 +345,12 @@
                         <Path Classes="warnicon" Data="M9,1 L17,16 L1,16 Z M9,6.5 L9,11.5 M9,13.6 L9,13.7" />
                     </Border>
                     <TextBlock Classes="confirmmessage" Text="{Binding Confirm.Message}" />
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" IsHitTestVisible="False">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                         <Button Classes="dialogbtn" Classes.selected="{Binding Confirm.CancelHighlighted}"
+                                Command="{Binding Confirm.CancelCommand}"
                                 Content="Cancel" Focusable="False" />
                         <Button Classes="dialogbtn danger" Classes.selected="{Binding !Confirm.CancelHighlighted}"
+                                Command="{Binding Confirm.AcceptCommand}"
                                 Content="Confirm" Focusable="False" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">

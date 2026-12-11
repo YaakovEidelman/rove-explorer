@@ -101,6 +101,14 @@ compress), `.OpenWith.cs`, `.Terminal.cs`, `.Bookmarks.cs`, `.Undo.cs`, `.Permis
 Add a new browse-mode verb to whichever partial matches its concern, then
 wire it into `RegisterBindings()` in the core file.
 
+### Mouse, context menu and drag and drop
+
+Mouse handling lives in `Views/Browsing/ContentView.Pointer.cs` / `.Drag.cs` and calls `ContentViewModel`
+methods (`ContentViewModel.Pointer.cs`, `.Transfer.cs`, `.Context.cs`). Menus and overlay clicks run commands
+by id through `IWindowCommands` (implemented by both window view models), never duplicate logic. Drop rules
+are pure code in `Services/DragDrop/DropPlanner.cs`; paste and drop share `ContentViewModel.TransferIntoAsync`,
+which handles name conflicts (`ConflictViewModel`, core `ConflictPolicy`).
+
 ### Command / keybinding system
 
 User input flows through one indirection layer, documented in full in

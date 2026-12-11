@@ -19,6 +19,7 @@
             </TextBox.InnerLeftContent>
         </TextBox>
         <ListBox x:Name="search_list"
+                 behaviors:ListActivation.CommandId="search.execute"
                  Grid.Row="1"
                  ItemsSource="{Binding Results}"
                  SelectedIndex="{Binding SelectedIndex}">

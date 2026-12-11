@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rove.UI.ViewModels"
+             x:Class="Rove.UI.Views.ConflictCard"
+             x:DataType="vm:ConflictViewModel">
+    <Panel Classes="overlaydim" Classes.open="{Binding IsOpen}"
+           Background="{DynamicResource OverlayDimBrush}" IsVisible="{Binding IsOpen}"
+           PointerPressed="OnDimPressed">
+        <Border Classes="overlaycard conflictcard" Classes.open="{Binding IsOpen}"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Spacing="14">
+                <TextBlock Classes="cardtitle" Margin="0" Text="NAME CONFLICT" />
+                <TextBlock Classes="confirmmessage" Text="{Binding Message}" />
+                <TextBlock Classes="hint" TextWrapping="Wrap" Text="{Binding Detail}" />
+                <CheckBox IsChecked="{Binding ApplyToAll}" IsVisible="{Binding CanApplyToAll}"
+                          Focusable="False" Content="Do this for all remaining conflicts" />
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                    <Button Classes="dialogbtn" Content="Cancel" Command="{Binding CancelCommand}" Focusable="False" />
+                    <Button Classes="dialogbtn" Content="Skip" Command="{Binding SkipCommand}" Focusable="False" />
+                    <Button Classes="dialogbtn" Content="Keep both" Command="{Binding KeepBothCommand}" Focusable="False" />
+                    <Button Classes="dialogbtn danger" Content="{Binding ReplaceLabel}"
+                            Command="{Binding ReplaceCommand}" Focusable="False" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="4">
+                    <Border Classes="kbd"><TextBlock Text="r" /></Border>
+                    <TextBlock Classes="hint" Text="replace" />
+                    <TextBlock Classes="hintsep" Text="·" />
+                    <Border Classes="kbd"><TextBlock Text="s" /></Border>
+                    <TextBlock Classes="hint" Text="skip" />
+                    <TextBlock Classes="hintsep" Text="·" />
+                    <Border Classes="kbd"><TextBlock Text="k" /></Border>
+                    <TextBlock Classes="hint" Text="keep both" />
+                    <TextBlock Classes="hintsep" Text="·" />
+                    <Border Classes="kbd"><TextBlock Text="a" /></Border>
+                    <TextBlock Classes="hint" Text="all" />
+                    <TextBlock Classes="hintsep" Text="·" />
+                    <Border Classes="kbd"><TextBlock Text="Esc" /></Border>
+                    <TextBlock Classes="hint" Text="cancel" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Panel>
+</UserControl>

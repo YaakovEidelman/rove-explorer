@@ -400,6 +400,19 @@ public static class KeymapDefaults
             ]
         },
         {
+            Mode.Conflict,
+            [
+                new(K(Key.R), CommandDef.ConflictReplace.Id),
+                new(K(Key.S), CommandDef.ConflictSkip.Id),
+                new(K(Key.K), CommandDef.ConflictKeepBoth.Id),
+                new(K(Key.A), CommandDef.ConflictToggleAll.Id),
+                new(K(Key.Space), CommandDef.ConflictToggleAll.Id),
+                new(K(Key.Escape), CommandDef.ConflictCancel.Id),
+                new(K(Key.N), CommandDef.ConflictCancel.Id),
+                new(K(Key.C, KeyModifiers.Control), CommandDef.ConflictCancel.Id),
+            ]
+        },
+        {
             Mode.Properties,
             [
                 new(K(Key.Escape), CommandDef.PropertiesClose.Id),

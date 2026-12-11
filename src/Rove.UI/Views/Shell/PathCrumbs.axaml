@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Rove.UI.ViewModels"
+             xmlns:core="using:Rove.Core.Services"
+             x:Class="Rove.UI.Views.PathCrumbs"
+             x:DataType="vm:ContentViewModel">
+    <Border x:Name="crumb_background" Background="Transparent" PointerPressed="OnBackgroundPressed">
+        <ItemsControl ItemsSource="{Binding DirectoryListing.Crumbs}" VerticalAlignment="Center">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" Spacing="1" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="core:PathCrumb">
+                    <StackPanel Orientation="Horizontal" Spacing="1">
+                        <Border Classes="crumb" Classes.last="{Binding IsLast}"
+                                Cursor="Hand"
+                                DragDrop.AllowDrop="True"
+                                PointerPressed="OnCrumbPressed"
+                                DragDrop.DragOver="OnCrumbDragOver"
+                                DragDrop.DragLeave="OnCrumbDragLeave"
+                                DragDrop.Drop="OnCrumbDrop">
+                            <TextBlock Text="{Binding Label}" />
+                        </Border>
+                        <TextBlock Classes="crumbsep" Text="/" IsVisible="{Binding !IsLast}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </Border>
+</UserControl>

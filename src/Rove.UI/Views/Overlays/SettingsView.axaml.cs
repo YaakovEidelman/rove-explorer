@@ -1,4 +1,6 @@
 using Avalonia.Controls;
+using Avalonia.Input;
+using Rove.UI.ViewModels;
 
 namespace Rove.UI.Views;
 
@@ -17,5 +19,15 @@ public partial class SettingsView : UserControl
             if (theme_list.SelectedIndex >= 0)
                 theme_list.ScrollIntoView(theme_list.SelectedIndex);
         };
+    }
+
+    private void OnSectionPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (sender is Control { DataContext: SettingsSectionTab tab } && DataContext is SettingsViewModel vm
+            && e.GetCurrentPoint(this).Properties.IsLeftButtonPressed)
+        {
+            vm.SelectSection(tab.Name);
+            e.Handled = true;
+        }
     }
 }

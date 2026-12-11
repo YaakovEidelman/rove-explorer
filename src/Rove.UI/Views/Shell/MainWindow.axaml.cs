@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -21,6 +22,7 @@ public partial class MainWindow : Window
             brand_icon.Source = brand;
         _repeat = new(() => WaylandKeyRepeat.RateOf(this), () => Environment.TickCount64);
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => _repeat.Release(e.Key), RoutingStrategies.Tunnel);
         Deactivated += (_, _) => _repeat.Reset();
         completion_list.SelectionChanged += (_, _) =>
@@ -117,6 +119,58 @@ public partial class MainWindow : Window
     {
         using Stream? stream = typeof(MainWindow).Assembly.GetManifestResourceStream("png/rove-32.png");
         return stream is null ? null : new Bitmap(stream);
+    }
+
+    // Mouse back/forward buttons move through history; the middle button closes a tab.
+    private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is not MainWindowViewModel vm)
+            return;
+        PointerUpdateKind kind = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
+        if (kind is PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed)
+        {
+            if (vm.GetCurrentMode() == Mode.Browse)
+            {
+                vm.RunCommand(kind == PointerUpdateKind.XButton1Pressed
+                    ? CommandDef.ContentGoBack.Id
+                    : CommandDef.ContentGoForward.Id);
+            }
+            e.Handled = true;
+        }
+        else if (kind == PointerUpdateKind.MiddleButtonPressed && e.Source is Visual source
+            && source.GetSelfAndVisualAncestors().OfType<Button>().FirstOrDefault(b => b.Classes.Contains("tab"))
+                is { DataContext: FolderTab tab })
+        {
+            e.Handled = true;
+            tab.CloseCommand.Execute(null);
+        }
+    }
+
+    // Clicking the dimmed area outside an overlay closes it, like Esc.
+    private void OnDimPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ReferenceEquals(e.Source, sender) && DataContext is MainWindowViewModel vm)
+        {
+            vm.HandleKey(Key.Escape, KeyModifiers.None);
+            e.Handled = true;
+        }
+    }
+
+    private void OnTabDragOver(object? sender, DragEventArgs e)
+    {
+        if (sender is Control { DataContext: FolderTab tab })
+            FolderDropTarget.Over(sender, e, tab.Content.DirectoryListing.CurrentDir, DataContext as IWindowCommands);
+    }
+
+    private void OnTabDragLeave(object? sender, DragEventArgs e) => FolderDropTarget.Leave(sender);
+
+    private void OnTabDrop(object? sender, DragEventArgs e)
+    {
+        if (sender is Control { DataContext: FolderTab tab })
+        {
+            FolderDropTarget.Drop(
+                sender, e, tab.Content.DirectoryListing.CurrentDir, DataContext as IWindowCommands, tab.Content);
+        }
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)

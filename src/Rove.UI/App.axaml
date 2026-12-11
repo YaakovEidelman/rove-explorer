@@ -73,6 +73,9 @@
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Padding" Value="5,2" />
         </Style>
+        <Style Selector="Border.crumb.droptarget">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        </Style>
         <Style Selector="Border.crumb:pointerover">
             <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
         </Style>
@@ -129,6 +132,9 @@
         <Style Selector="Button.tab.closing">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="RenderTransform" Value="scale(0.97)" />
+        </Style>
+        <Style Selector="Button.tab.droptarget /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
         </Style>
         <Style Selector="Button.tab:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
@@ -306,6 +312,7 @@
             <Setter Property="Padding" Value="0" />
         </Style>
         <Style Selector="Border.completions ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Padding" Value="10,6" />
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="CornerRadius" Value="0" />
@@ -385,10 +392,10 @@
         <Style Selector="Border.overlaycard ListBox">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Padding" Value="0" />
         </Style>
         <Style Selector="Border.overlaycard ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Padding" Value="10,7" />
             <Setter Property="CornerRadius" Value="8" />
         </Style>
@@ -443,10 +450,10 @@
         <Style Selector="ListBox#content_list">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Padding" Value="4,2" />
         </Style>
         <Style Selector="ListBox#content_list ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="MinHeight" Value="34" />
             <Setter Property="CornerRadius" Value="4" />
@@ -454,6 +461,87 @@
         <Style Selector="ListBox#content_list ListBoxItem:selected /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
             <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="ListBox#content_list ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="ListBox#icon_list ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="Border.overlaycard ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+            <Setter Property="CornerRadius" Value="8" />
+        </Style>
+        <Style Selector="Border.completions ListBoxItem:pointerover:not(:selected) /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAltBrush}" />
+        </Style>
+        <Style Selector="ContextMenu.rovemenu">
+            <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Padding" Value="5" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="ContextMenu.rovemenu MenuItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="ContextMenu.rovemenu MenuItem:selected /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        </Style>
+        <Style Selector="ContextMenu.rovemenu MenuItem:pointerover /template/ Border#PART_LayoutRoot">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        </Style>
+        <Style Selector="ContextMenu.rovemenu Separator">
+            <Setter Property="Background" Value="{DynamicResource AppBorderBrush}" />
+            <Setter Property="Margin" Value="6,4" />
+        </Style>
+        <Style Selector="Border.row.droptarget">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+        </Style>
+        <Style Selector="Border.iconcell.droptarget">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
+        <Style Selector="Grid.dropinto">
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+        </Style>
+        <Style Selector="Border.rubberband">
+            <Setter Property="Opacity" Value="0.45" />
+            <Setter Property="Background" Value="{DynamicResource AccentSubtleBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style Selector="Border.colcell">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Border.colcell:pointerover TextBlock.colheader">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+        </Style>
+        <Style Selector="Thumb.colgrip">
+            <Setter Property="Width" Value="7" />
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="Cursor" Value="SizeWestEast" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="Transparent" Padding="0,2">
+                        <Border Width="1" HorizontalAlignment="Center"
+                                Background="{DynamicResource AppBorderBrush}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </Style>
+        <Style Selector="Thumb.colgrip:pointerover /template/ Border > Border">
+            <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
         </Style>
         <Style Selector="Border.row">
             <Setter Property="BorderThickness" Value="3,0,0,0" />
@@ -489,10 +577,10 @@
         <Style Selector="ListBox#icon_list">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Focusable" Value="False" />
-            <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Padding" Value="12,10" />
         </Style>
         <Style Selector="ListBox#icon_list ListBoxItem">
+            <Setter Property="Focusable" Value="False" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="CornerRadius" Value="4" />
         </Style>
@@ -553,6 +641,9 @@
         </Style>
         <Style Selector="Border.confirmcard">
             <Setter Property="Width" Value="380" />
+        </Style>
+        <Style Selector="Border.conflictcard">
+            <Setter Property="Width" Value="460" />
         </Style>
         <Style Selector="Border.warnbadge">
             <Setter Property="Width" Value="40" />

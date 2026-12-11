@@ -13,6 +13,12 @@ public partial class ContentViewModel
         _ = OpenTerminalAsync(DirectoryListing.CurrentDir);
     }
 
+    public void OpenTerminalIn(string directory)
+    {
+        if (!RefusedInArchive("Open Terminal Here") && !RefusedInTrash("Open Terminal Here"))
+            _ = OpenTerminalAsync(directory);
+    }
+
     private async Task OpenTerminalAsync(string directory)
     {
         CommandResult<string?> result = await Task.Run(() => _core.Actions.OpenTerminal(new(directory)));

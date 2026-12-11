@@ -10,6 +10,16 @@ public readonly record struct KeyStroke(Key Key, KeyModifiers Modifiers)
         string key = Key switch
         {
             Key.OemQuestion => "/",
+            Key.OemPeriod => ".",
+            Key.OemComma => ",",
+            Key.OemMinus => "-",
+            Key.OemPlus => "=",
+            Key.OemOpenBrackets => "[",
+            Key.OemCloseBrackets => "]",
+            Key.OemSemicolon => ";",
+            Key.OemQuotes => "'",
+            Key.OemTilde => "`",
+            Key.OemPipe => "\\",
             Key.Space => "Space",
             Key.Enter => "Enter",
             Key.Escape => "Esc",

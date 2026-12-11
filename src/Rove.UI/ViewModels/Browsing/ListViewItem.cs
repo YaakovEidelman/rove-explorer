@@ -27,6 +27,10 @@ public partial class ListViewItem : ObservableObject
     [ObservableProperty]
     private bool _isMarked;
 
+    /// <summary>A drag is hovering over this folder.</summary>
+    [ObservableProperty]
+    private bool _isDropTarget;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasGroupLabel))]
     private string? _groupLabel;

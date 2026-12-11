@@ -26,6 +26,8 @@ public partial class MainWindowViewModel
 
     public Mode GetCurrentMode()
     {
+        if (Conflict.IsOpen)
+            return Mode.Conflict;
         if (Confirm.IsOpen)
             return Mode.Confirm;
         if (Prompt.IsOpen)
@@ -92,6 +94,7 @@ public partial class MainWindowViewModel
         Mode.RenameItem => "Enter apply · Esc cancel",
         Mode.RenameTab => "Enter apply · Esc cancel",
         Mode.CreateItem => "Enter create · Esc cancel",
+        Mode.Conflict => "r replace/merge · s skip · k keep both · a apply to all · Esc cancel",
         Mode.Confirm => "y/Enter confirm · n/Esc cancel",
         Mode.Prompt => "type an answer · Enter submit · Esc cancel",
         Mode.Properties => "j/k move · Enter/Space/l next · h previous · Esc close",

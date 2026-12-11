@@ -16,6 +16,8 @@ public partial class ContentView : UserControl
         icon_list.SelectionChanged += (_, _) => ScrollHighlightIntoView(icon_list);
         icon_list.LayoutUpdated += (_, _) => UpdateColumnsPerRow();
         DataContextChanged += (_, _) => BindViewModel();
+        WirePointer();
+        WireDragDrop();
     }
 
     private static void ScrollHighlightIntoView(ListBox list)

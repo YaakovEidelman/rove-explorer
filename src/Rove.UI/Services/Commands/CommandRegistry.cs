@@ -68,6 +68,12 @@ public class CommandRegistry : ICommandTarget
         return true;
     }
 
+    public bool CanRun(string commandId) =>
+        _commands.TryGetValue(commandId, out Command command) && command.IsRunnable;
+
+    /// <summary>Runs a command by id if it exists and may run now (what a mouse click on a menu item does).</summary>
+    public bool Run(string commandId) => CanRun(commandId) && TryExecute(commandId);
+
     public string HintFor(string commandId)
     {
         foreach (Mode mode in Enum.GetValues<Mode>())

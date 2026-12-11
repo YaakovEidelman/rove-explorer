@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Rove.UI.ViewModels"
+             xmlns:behaviors="using:Rove.UI.Behaviors"
              mc:Ignorable="d"
              x:Class="Rove.UI.Views.PropertiesView"
              x:DataType="vm:PropertiesViewModel">
@@ -33,6 +34,8 @@
         <StackPanel Spacing="6" IsVisible="{Binding HasAccessRows}">
             <TextBlock Classes="cardtitle" Margin="4,0" Text="ACCESS" />
             <ListBox ItemsSource="{Binding AccessRows}"
+                     behaviors:ListActivation.CommandId="properties.next"
+                     behaviors:ListActivation.SingleClick="True"
                      SelectedIndex="{Binding SelectedIndex}"
                      Focusable="False">
                 <ListBox.ItemsPanel>

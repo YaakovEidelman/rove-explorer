@@ -56,6 +56,16 @@ public partial class ContentViewModel
         ViewMode = ContentViewMode.Icons;
     }
 
+    /// <summary>Ctrl+wheel in icon view: one step bigger (+1) or smaller (-1).</summary>
+    public bool StepIconSize(int direction)
+    {
+        if (!IsIconView)
+            return false;
+        int next = Math.Clamp((int)IconSize + Math.Sign(direction), (int)IconSize.Small, (int)IconSize.Large);
+        IconSize = (IconSize)next;
+        return true;
+    }
+
     private void CycleContentView()
     {
         if (ViewMode == ContentViewMode.List)

@@ -27,6 +27,7 @@ namespace Rove.Core.Protocol;
 [JsonSerializable(typeof(SetUnixModeArgs))]
 [JsonSerializable(typeof(SetExecutableArgs))]
 [JsonSerializable(typeof(SetReadOnlyArgs))]
+[JsonSerializable(typeof(FindConflictsArgs))]
 [JsonSerializable(typeof(FolderItem))]
 internal partial class ProtocolJson : JsonSerializerContext
 {

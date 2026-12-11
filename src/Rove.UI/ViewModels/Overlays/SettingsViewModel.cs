@@ -158,6 +158,17 @@ public partial class SettingsViewModel : ViewModelBase
         SelectedIndex = SelectedIndex >= Rows.Count - 1 ? 0 : SelectedIndex + 1;
     }
 
+    /// <summary>Clicking a section tab.</summary>
+    public void SelectSection(string name)
+    {
+        int index = Sections.IndexOf(name);
+        if (index < 0 || index == SelectedSectionIndex)
+            return;
+        SelectedSectionIndex = index;
+        RebuildSections();
+        RebuildVisibleRows();
+    }
+
     public void NextSection() => ChangeSection(1);
 
     public void PreviousSection() => ChangeSection(-1);

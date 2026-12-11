@@ -18,7 +18,8 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:SettingsSectionTab">
-                        <Border Classes="settingstab" Classes.active="{Binding IsSelected}">
+                        <Border Classes="settingstab" Classes.active="{Binding IsSelected}" Cursor="Hand"
+                                PointerPressed="OnSectionPressed">
                             <TextBlock Text="{Binding Name}" FontSize="12" />
                         </Border>
                     </DataTemplate>
@@ -27,6 +28,8 @@
         </DockPanel>
 
         <ListBox x:Name="settings_list"
+                 behaviors:ListActivation.CommandId="settings.activate"
+                 behaviors:ListActivation.SingleClick="True"
                  Grid.Row="1"
                  ItemsSource="{Binding Rows}"
                  SelectedIndex="{Binding SelectedIndex}"
@@ -59,6 +62,8 @@
         </ListBox>
 
         <ListBox x:Name="theme_list"
+                 behaviors:ListActivation.CommandId="themeeditor.activate"
+                 behaviors:ListActivation.SingleClick="True"
                  Grid.Row="1"
                  ItemsSource="{Binding ThemeRows}"
                  SelectedIndex="{Binding ThemeSelectedIndex}"

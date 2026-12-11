@@ -6,7 +6,7 @@ using System.ComponentModel;
 
 namespace Rove.UI.ViewModels;
 
-public partial class MainWindowViewModel : ViewModelBase
+public partial class MainWindowViewModel : ViewModelBase, IWindowCommands
 {
     private readonly CommandRegistry _registry;
     private readonly FileClipboard _clipboard;
@@ -20,6 +20,7 @@ public partial class MainWindowViewModel : ViewModelBase
     public GlobalSearchViewModel GlobalSearch { get; }
     public BookmarksViewModel Bookmarks { get; }
     public ConfirmViewModel Confirm { get; }
+    public ConflictViewModel Conflict { get; }
     public PromptViewModel Prompt { get; }
     public MountsViewModel? Mounts { get; }
     public PreviewViewModel Preview { get; }
@@ -89,6 +90,8 @@ public partial class MainWindowViewModel : ViewModelBase
         Servers = servers;
         Properties = properties;
         Prompt = new(registry);
+        Conflict = new(registry);
+        Tabs.ConflictResolver = Conflict.AskAsync;
         OverlayMountPrompter prompter = new(Prompt, Confirm);
         if (mountService is not null)
         {
@@ -152,6 +155,7 @@ public partial class MainWindowViewModel : ViewModelBase
         Bookmarks.PropertyChanged += OnSurfaceChanged;
         Servers.PropertyChanged += OnSurfaceChanged;
         Confirm.PropertyChanged += OnSurfaceChanged;
+        Conflict.PropertyChanged += OnSurfaceChanged;
         Prompt.PropertyChanged += OnSurfaceChanged;
         Properties.PropertyChanged += OnSurfaceChanged;
 
@@ -209,6 +213,41 @@ public partial class MainWindowViewModel : ViewModelBase
         await loading;
         Palette.Refresh();
     }
+
+    public bool RunCommand(string commandId)
+    {
+        StatusError = string.Empty;
+        StatusInfo = string.Empty;
+        try
+        {
+            bool ran = _registry.Run(commandId);
+            RefreshStatusBar();
+            return ran;
+        }
+        catch (Exception ex)
+        {
+            StatusError = ex.Message;
+            return true;
+        }
+    }
+
+    public bool DropsAreFileOperations => true;
+
+    public void ReceiveDrop(string[] paths)
+    {
+    }
+
+    public bool ShowPropertiesOf(string path)
+    {
+        if (ContentPage.InArchive || ContentPage.IsAdminView)
+            return false;
+        Properties.Open(Rove.Core.Protocol.FolderItem.FromPath(path));
+        return true;
+    }
+
+    public bool CanRunCommand(string commandId) => _registry.CanRun(commandId);
+
+    public string ShortcutFor(string commandId) => _registry.HintFor(commandId);
 
     private void OnSurfaceChanged(object? sender, PropertyChangedEventArgs e)
     {

@@ -7,7 +7,7 @@ using System.ComponentModel;
 
 namespace Rove.UI.ViewModels;
 
-public sealed partial class PickerWindowViewModel : ViewModelBase
+public sealed partial class PickerWindowViewModel : ViewModelBase, IWindowCommands
 {
     public const int CancelExitCode = 1;
 
@@ -24,6 +24,7 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
 
     public ContentViewModel ContentPage { get; }
     public ConfirmViewModel Confirm { get; }
+    public ConflictViewModel Conflict { get; }
     public FileOperationViewModel FileOperation { get; }
 
     [ObservableProperty]
@@ -84,6 +85,8 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
         _inSaveName = IsSaveMode;
         ContentPage = content;
         Confirm = confirm;
+        Conflict = new(registry);
+        ContentPage.ConflictResolver = Conflict.AskAsync;
         FileOperation = fileOperation;
 
         _registry.Register(CommandDef.CloseApp, Cancel);
@@ -108,10 +111,47 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
         FileOperation.InfoRaised += message => StatusInfo = message;
         FileOperation.PropertyChanged += OnSurfaceChanged;
         Confirm.PropertyChanged += OnSurfaceChanged;
+        Conflict.PropertyChanged += OnSurfaceChanged;
         ContentPage.PropertyChanged += OnSurfaceChanged;
         ContentPage.DirectoryListing.PropertyChanged += OnSurfaceChanged;
         _clipboard.Changed += RefreshStatusBar;
     }
+
+    public bool RunCommand(string commandId)
+    {
+        StatusError = string.Empty;
+        StatusInfo = string.Empty;
+        try
+        {
+            bool ran = _registry.Run(commandId);
+            RefreshStatusBar();
+            return ran;
+        }
+        catch (Exception ex)
+        {
+            StatusError = ex.Message;
+            return true;
+        }
+    }
+
+    public bool DropsAreFileOperations => false;
+
+    /// <summary>Files dropped on an open dialog choose them (files only; a Save or folder dialog ignores drops).</summary>
+    public void ReceiveDrop(string[] paths)
+    {
+        if (_directoryMode || IsSaveMode || paths.Length == 0)
+            return;
+        string[] files = [.. paths.Where(File.Exists)];
+        if (files.Length == 0)
+            return;
+        WriteResultAndExit(_multiple ? files : [files[0]]);
+    }
+
+    public bool ShowPropertiesOf(string path) => false;
+
+    public bool CanRunCommand(string commandId) => _registry.CanRun(commandId);
+
+    public string ShortcutFor(string commandId) => _registry.HintFor(commandId);
 
     private void OnSurfaceChanged(object? sender, PropertyChangedEventArgs e) => RefreshStatusBar();
 
@@ -136,6 +176,8 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
 
     public Mode GetCurrentMode()
     {
+        if (Conflict.IsOpen)
+            return Mode.Conflict;
         if (Confirm.IsOpen)
             return Mode.Confirm;
         if (InSaveName)
@@ -173,6 +215,7 @@ public sealed partial class PickerWindowViewModel : ViewModelBase
         Mode.PathCompletion => "Ctrl+N/Ctrl+P move · Tab go deeper · Enter go · Esc close list",
         Mode.RenameItem => "Enter apply · Esc cancel",
         Mode.CreateItem => "Enter create · Esc cancel",
+        Mode.Conflict => "r replace/merge · s skip · k keep both · a apply to all · Esc cancel",
         Mode.Confirm => "y/Enter confirm · n/Esc cancel",
         Mode.ResizeColumns => "h/l narrower/wider · Shift for bigger steps · Tab next column · s sort · 0 reset · Esc done",
         _ => "",

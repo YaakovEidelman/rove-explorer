@@ -8,7 +8,8 @@
              x:DataType="vm:ContentViewModel"
              x:Class="Rove.UI.Views.ContentView">
 
-    <Grid RowDefinitions="Auto, *">
+    <Grid x:Name="content_root" RowDefinitions="Auto, *" Classes.dropinto="{Binding IsDropIntoFolder}"
+          Background="Transparent">
         <Border Grid.Row="0"
                 IsVisible="{Binding IsListView}"
                 BorderBrush="{DynamicResource AppBorderBrush}"
@@ -16,32 +17,44 @@
                 Padding="17,10,4,10">
             <StackPanel Orientation="Horizontal">
                 <Panel Width="{Binding Columns[0].Width}" IsVisible="{Binding Columns[0].IsVisible}">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <TextBlock Classes="colheader" Classes.active="{Binding Columns[0].IsActive}"
-                                   Text="{Binding Columns[0].Name}" />
-                        <TextBlock Classes="colheader" Text="{Binding DirectoryListing.NameSortIndicator}" />
-                    </StackPanel>
+                    <Border Classes="colcell" Tag="0" PointerPressed="OnHeaderPressed">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="colheader" Classes.active="{Binding Columns[0].IsActive}"
+                                       Text="{Binding Columns[0].Name}" />
+                            <TextBlock Classes="colheader" Text="{Binding DirectoryListing.NameSortIndicator}" />
+                        </StackPanel>
+                    </Border>
+                    <Thumb Classes="colgrip" Tag="0" DragDelta="OnColumnDragDelta" DoubleTapped="OnColumnGripDoubleTapped" />
                 </Panel>
                 <Panel Width="{Binding Columns[1].Width}" IsVisible="{Binding Columns[1].IsVisible}">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <TextBlock Classes="colheader" Classes.active="{Binding Columns[1].IsActive}"
-                                   Text="{Binding Columns[1].Name}" />
-                        <TextBlock Classes="colheader" Text="{Binding DirectoryListing.TypeSortIndicator}" />
-                    </StackPanel>
+                    <Border Classes="colcell" Tag="1" PointerPressed="OnHeaderPressed">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="colheader" Classes.active="{Binding Columns[1].IsActive}"
+                                       Text="{Binding Columns[1].Name}" />
+                            <TextBlock Classes="colheader" Text="{Binding DirectoryListing.TypeSortIndicator}" />
+                        </StackPanel>
+                    </Border>
+                    <Thumb Classes="colgrip" Tag="1" DragDelta="OnColumnDragDelta" DoubleTapped="OnColumnGripDoubleTapped" />
                 </Panel>
                 <Panel Width="{Binding Columns[2].Width}" IsVisible="{Binding Columns[2].IsVisible}">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <TextBlock Classes="colheader" Classes.active="{Binding Columns[2].IsActive}"
-                                   Text="{Binding Columns[2].Name}" />
-                        <TextBlock Classes="colheader" Text="{Binding DirectoryListing.SizeSortIndicator}" />
-                    </StackPanel>
+                    <Border Classes="colcell" Tag="2" PointerPressed="OnHeaderPressed">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="colheader" Classes.active="{Binding Columns[2].IsActive}"
+                                       Text="{Binding Columns[2].Name}" />
+                            <TextBlock Classes="colheader" Text="{Binding DirectoryListing.SizeSortIndicator}" />
+                        </StackPanel>
+                    </Border>
+                    <Thumb Classes="colgrip" Tag="2" DragDelta="OnColumnDragDelta" DoubleTapped="OnColumnGripDoubleTapped" />
                 </Panel>
                 <Panel Width="{Binding Columns[3].Width}" IsVisible="{Binding Columns[3].IsVisible}">
-                    <StackPanel Orientation="Horizontal" Spacing="4">
-                        <TextBlock Classes="colheader" Classes.active="{Binding Columns[3].IsActive}"
-                                   Text="{Binding Columns[3].Name}" />
-                        <TextBlock Classes="colheader" Text="{Binding DirectoryListing.ModifiedSortIndicator}" />
-                    </StackPanel>
+                    <Border Classes="colcell" Tag="3" PointerPressed="OnHeaderPressed">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <TextBlock Classes="colheader" Classes.active="{Binding Columns[3].IsActive}"
+                                       Text="{Binding Columns[3].Name}" />
+                            <TextBlock Classes="colheader" Text="{Binding DirectoryListing.ModifiedSortIndicator}" />
+                        </StackPanel>
+                    </Border>
+                    <Thumb Classes="colgrip" Tag="3" DragDelta="OnColumnDragDelta" DoubleTapped="OnColumnGripDoubleTapped" />
                 </Panel>
             </StackPanel>
         </Border>
@@ -57,6 +70,7 @@
                                 <TextBlock Text="{Binding GroupLabel}" />
                             </Border>
                             <Border Classes="row" Classes.marked="{Binding IsMarked}"
+                                    Classes.droptarget="{Binding IsDropTarget}"
                                     Opacity="{Binding RowOpacity}">
                                 <StackPanel Orientation="Horizontal">
                                     <Grid ColumnDefinitions="Auto, *"
@@ -107,6 +121,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ListViewItem">
                         <Border Classes="iconcell" Classes.marked="{Binding IsMarked}"
+                                Classes.droptarget="{Binding IsDropTarget}"
                                 Opacity="{Binding RowOpacity}">
                             <StackPanel Spacing="4" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Image Source="{Binding Icon}"
@@ -129,6 +144,8 @@
                 </ListBox.ItemTemplate>
             </ListBox>
         </Panel>
+        <Border x:Name="rubber_band" Grid.Row="1" Classes="rubberband" IsVisible="False" IsHitTestVisible="False"
+                HorizontalAlignment="Left" VerticalAlignment="Top" />
         <StackPanel Grid.Row="1"
                     HorizontalAlignment="Center" VerticalAlignment="Center"
                     Spacing="4"

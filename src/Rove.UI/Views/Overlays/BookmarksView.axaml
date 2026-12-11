@@ -18,6 +18,7 @@
             </TextBox.InnerLeftContent>
         </TextBox>
         <ListBox x:Name="bookmark_list"
+                 behaviors:ListActivation.CommandId="bookmark.execute"
                  Grid.Row="1"
                  ItemsSource="{Binding Items}"
                  SelectedIndex="{Binding SelectedIndex}">

@@ -20,6 +20,7 @@ public partial class PickerWindow : Window
             Icon = icon;
         _repeat = new(() => WaylandKeyRepeat.RateOf(this), () => Environment.TickCount64);
         AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
+        AddHandler(PointerPressedEvent, OnWindowPointerPressed, RoutingStrategies.Tunnel);
         AddHandler(KeyUpEvent, (_, e) => _repeat.Release(e.Key), RoutingStrategies.Tunnel);
         Deactivated += (_, _) => _repeat.Reset();
         completion_list.SelectionChanged += (_, _) =>
@@ -68,6 +69,32 @@ public partial class PickerWindow : Window
     {
         using Stream? stream = typeof(PickerWindow).Assembly.GetManifestResourceStream("png/rove-256.png");
         return stream is null ? null : new WindowIcon(stream);
+    }
+
+    private void OnWindowPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (DataContext is not PickerWindowViewModel vm)
+            return;
+        PointerUpdateKind kind = e.GetCurrentPoint(this).Properties.PointerUpdateKind;
+        if (kind is not (PointerUpdateKind.XButton1Pressed or PointerUpdateKind.XButton2Pressed))
+            return;
+        if (vm.GetCurrentMode() is Mode.Browse or Mode.PickerSaveName)
+        {
+            vm.RunCommand(kind == PointerUpdateKind.XButton1Pressed
+                ? CommandDef.ContentGoBack.Id
+                : CommandDef.ContentGoForward.Id);
+        }
+        e.Handled = true;
+    }
+
+    // Clicking the dimmed area outside the confirm card cancels it, like Esc.
+    private void OnDimPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ReferenceEquals(e.Source, sender) && DataContext is PickerWindowViewModel vm)
+        {
+            vm.HandleKey(Key.Escape, KeyModifiers.None);
+            e.Handled = true;
+        }
     }
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
